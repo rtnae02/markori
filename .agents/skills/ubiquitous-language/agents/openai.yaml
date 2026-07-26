@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extension Ubiquitous Language"
+  short_description: "Maintain canonical browser extension product terms"
+  default_prompt: "Use $ubiquitous-language to propose canonical terms for this browser extension."

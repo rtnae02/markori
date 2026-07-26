@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extension Architecture Review"
+  short_description: "Review extension runtime seams and ownership"
+  default_prompt: "Use $improve-codebase-architecture to review this browser extension architecture."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extension UI Contract Change"
+  short_description: "Maintain shared side panel and options UI contracts"
+  default_prompt: "Use $ui-contract-change to update a shared extension UI contract."

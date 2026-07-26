@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship Extension Change"
+  short_description: "Validate and package focused extension changes"
+  default_prompt: "Use $ship to validate and prepare this extension change for delivery."

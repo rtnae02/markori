@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Iruda"
+  },
+  "appDescription": {
+    "message": "새 기능을 만들기 위한 Iruda 사이드 패널 셸입니다."
+  },
+  "actionTitle": {
+    "message": "Iruda"
+  }
+}

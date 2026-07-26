@@ -1,0 +1,4 @@
+interface:
+  display_name: "Extension Capability Change"
+  short_description: "Change extension permissions and Chrome capabilities"
+  default_prompt: "Use $extension-capability-change to implement a Chrome extension capability safely."

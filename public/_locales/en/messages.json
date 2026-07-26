@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Iruda"
+  },
+  "appDescription": {
+    "message": "An Iruda side-panel shell ready for new features."
+  },
+  "actionTitle": {
+    "message": "Iruda"
+  }
+}
