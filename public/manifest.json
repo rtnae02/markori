@@ -1,14 +1,18 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvH26cyjC0UmaVVqWXsFAb+RTToW3Hkmw4O14MU5L6AHypmadMGuawSIjkEERg0m+UQKPStfwH4B8ZPLENO4dt4wutw6YFTNhXSEpggR6WTxz/8I7TA2ivABQ+xDjX8ckmCkqD36M9/tnwL5nBPZH7AF5seBmETojlK7BWfzZYfscsqJCBy1kc7N64N0Rsnhhe9h0sqUAamX3mRsgcyqDlUDmL7abtTivEiU8/C1pIgx9kSUyf2mMWz5InvzM95hpbaXcBHQ+3s/xO9Km7V6lX6Ku8s7Hq7nPovXQ7djcXOZyrQDhqN8C77veMSzUhkP+jYCcVUI+gSkDGhH7rr3ODwIDAQAB",
   "default_locale": "ko",
   "name": "__MSG_appName__",
   "description": "__MSG_appDescription__",
-  "version": "0.1.7",
+  "version": "0.1.10",
   "permissions": [
-    "sidePanel",
     "storage"
   ],
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
   "action": {
+    "default_popup": "popup.html",
     "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -28,10 +32,6 @@
     "128": "icons/icon128.png",
     "256": "icons/icon256.png",
     "512": "icons/icon512.png"
-  },
-  "options_page": "options.html",
-  "side_panel": {
-    "default_path": "sidepanel.html"
   },
   "content_scripts": [
     {

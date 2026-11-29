@@ -1,10 +1,10 @@
 @import "pretendard/dist/web/variable/pretendardvariable.css";
 @import "tailwindcss" source(none);
+@import "./theme/generated-startup-theme.css";
 
 /* Production utilities come only from runtime UI sources and HTML entries. */
 @source "./";
-@source "../sidepanel.html";
-@source "../options.html";
+@source "../popup.html";
 
 @theme inline {
   --radius-lg: var(--iruda-radius-lg);
@@ -60,86 +60,6 @@
   --iruda-radius-md: 0.5rem;
   --iruda-radius-lg: 0.75rem;
   --radius: var(--iruda-radius-md);
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
-  --surface-1: 0 0% 100%;
-  --surface-2: 240 4.8% 95.9%;
-  --surface-3: 240 5.9% 90%;
-  --surface-floating: 0 0% 100%;
-  --border: 240 5.9% 90%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --primary: 221.2 83.2% 53.3%;
-  --destructive: 0 84.2% 60.2%;
-  --ring: 217.2 91.2% 59.8%;
-  --state-hover: 240 4.8% 95.9%;
-  --state-selected: 240 5.9% 90%;
-  --status-neutral: 240 5% 64.9%;
-  --status-busy: 221.2 83.2% 53.3%;
-  --status-disabled: 240 3.8% 46.1%;
-  --status-error: 0 72.2% 50.6%;
-  --status-pending: 32.1 94.6% 43.7%;
-  --status-ready: 142.1 76.2% 36.3%;
-  --status-error-foreground: 0 70% 35.3%;
-  --status-pending-foreground: 20.9 90.2% 32%;
-  --status-ready-foreground: 142.8 64.2% 24.1%;
-  --elevation-1: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
-  --card: var(--surface-floating);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface-floating);
-  --popover-foreground: var(--foreground);
-  --primary-foreground: 0 0% 100%;
-  --secondary: var(--muted);
-  --secondary-foreground: var(--foreground);
-  --accent: var(--primary);
-  --accent-foreground: 0 0% 100%;
-  --accent-soft: var(--primary) / 0.1;
-  --destructive-foreground: 0 0% 100%;
-  --input: var(--border);
-  --stroke-weak: var(--border);
-  --stroke-strong: var(--surface-3);
-  --state-active: var(--state-selected);
-  --state-focus: var(--ring);
-  --border-strong: var(--surface-3);
-  --divider-strong: var(--border);
-  --button-border-strong: var(--surface-3);
-  --elevation-2: 0 14px 32px -20px rgba(15, 23, 42, 0.24);
-  --shell-main: var(--background);
-  --shell-canvas: var(--surface-2);
-  --shell-sidebar: var(--surface-1);
-  --shell-header: var(--surface-2);
-  --shell-sidebar-hover: var(--state-hover);
-  --shell-sidebar-active: var(--state-selected);
-  --shell-sidebar-foreground: var(--muted-foreground);
-  --shell-sidebar-foreground-strong: var(--foreground);
-}
-
-.dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --surface-1: 240 10% 3.9%;
-  --surface-2: 240 5.9% 10%;
-  --surface-3: 240 5.9% 20%;
-  --surface-floating: 240 5.9% 10%;
-  --border: 240 3.7% 15.9%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --primary: 217.2 91.2% 59.8%;
-  --destructive: 0 62.8% 30.6%;
-  --ring: 217.2 91.2% 59.8%;
-  --state-hover: 240 3.7% 15.9%;
-  --state-selected: 240 3.7% 15.9%;
-  --primary-foreground: var(--background);
-  --accent-foreground: var(--background);
-  --status-error-foreground: 0 90.6% 70.8%;
-  --status-pending-foreground: 42.9 96.4% 56.3%;
-  --status-ready-foreground: 141.9 69.2% 58%;
-  --accent-soft: var(--primary) / 0.16;
-  --elevation-1: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
-  --elevation-2: 0 24px 54px -28px rgba(0, 0, 0, 0.84);
-  --shell-canvas: var(--surface-1);
-  --shell-sidebar: var(--surface-2);
-  --shell-header: var(--surface-2);
 }
 
 @layer base {

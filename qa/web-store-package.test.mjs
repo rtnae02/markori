@@ -17,11 +17,11 @@ try {
   await writeFile(path.join(tempRoot, "package.json"), JSON.stringify({ version: "1.2.3" }));
   await writeFile(path.join(distDir, "manifest.json"), JSON.stringify({
     manifest_version: 3,
+    key: "development-public-key",
     default_locale: "ko",
     version: "1.2.3",
     background: { service_worker: "background.js" },
-    options_page: "options.html",
-    side_panel: { default_path: "sidepanel.html" },
+    action: { default_popup: "popup.html" },
     content_scripts: [{
       matches: ["https://www.youtube.com/*"],
       js: ["content-scripts/youtube.js"],
@@ -39,18 +39,15 @@ try {
   await writeFile(path.join(distDir, "assets", "app.js"), "export {};\n");
   await writeFile(path.join(distDir, "assets", "style.css"), "body {}\n");
   await writeFile(
-    path.join(distDir, "options.html"),
+    path.join(distDir, "popup.html"),
     '<script type="module" src="./assets/app.js"></script>\n',
-  );
-  await writeFile(
-    path.join(distDir, "sidepanel.html"),
-    '<link rel="stylesheet" href="./assets/style.css">\n',
   );
   await writeFile(
     path.join(distDir, "_locales", "ko", "messages.json"),
     JSON.stringify({ appName: { message: "Iruda" } }),
   );
 
+  await writeFile(path.join(distDir, "licenses.html"), '<script type="module" src="./assets/app.js"></script>');
   const first = await packageWebStore({ rootDir: tempRoot });
   const firstBytes = await readFile(first.outputPath);
   const firstEntries = listZipEntries(firstBytes);
@@ -61,12 +58,13 @@ try {
     "assets/style.css",
     "background.js",
     "content-scripts/youtube.js",
+    "licenses.html",
     "manifest.json",
-    "options.html",
-    "sidepanel.html",
+    "popup.html",
   ]);
   assert.equal(firstEntries.some((entry) => entry.startsWith("dist/")), false);
   assert.equal(first.version, "1.2.3");
+  assert.equal(Object.hasOwn(first.manifest, "key"), false);
   assert.match(path.basename(first.outputPath), /^iruda-extension-1\.2\.3\.zip$/);
   assert.match(first.sha256, /^[a-f0-9]{64}$/);
 
@@ -87,15 +85,15 @@ try {
   await writeFile(path.join(distDir, "background.js"), "console.log('release');\n");
 
   await writeFile(
-    path.join(distDir, "options.html"),
+    path.join(distDir, "popup.html"),
     '<script type="module" src="./assets/missing.js"></script>\n',
   );
   await assert.rejects(
     packageWebStore({ rootDir: tempRoot }),
-    /options\.html references a missing release file: assets\/missing\.js/,
+    /popup\.html references a missing release file: assets\/missing\.js/,
   );
   await writeFile(
-    path.join(distDir, "options.html"),
+    path.join(distDir, "popup.html"),
     '<script type="module" src="./assets/app.js"></script>\n',
   );
 
@@ -156,16 +154,16 @@ try {
   await unlink(leakedServiceRoleNamePath);
 
   await writeFile(
-    path.join(distDir, "options.html"),
+    path.join(distDir, "popup.html"),
     '<script src="https://cdn.example.test/remote.js"></script>\n',
   );
   await assert.rejects(
     packageWebStore({ rootDir: tempRoot }),
-    /options\.html contains a remote or external release reference:/,
+    /popup\.html contains a remote or external release reference:/,
     "Remote executable code is not eligible for Chrome Web Store distribution.",
   );
   await writeFile(
-    path.join(distDir, "options.html"),
+    path.join(distDir, "popup.html"),
     '<script type="module" src="./assets/app.js"></script>\n',
   );
 

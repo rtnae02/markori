@@ -27,10 +27,6 @@ const retiredPaths = [
 ];
 
 const forbiddenRuntimeTerms = [
-  "nativeMessaging",
-  "connectNative",
-  "sendNativeMessage",
-  "launchWebAuthFlow",
   "calendar",
   "planner",
   "usage-report",
@@ -38,14 +34,21 @@ const forbiddenRuntimeTerms = [
   "content-toggle",
 ];
 
-test("the extension keeps the reusable shell plus the approved YouTube capability", () => {
+test("the extension keeps the reusable shell, approved YouTube capability, and Native Host baseline", () => {
   for (const path of retiredPaths) {
     assert.equal(existsSync(path), false, `${path} must be removed from the shell baseline`);
   }
 
   const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
-  assert.deepEqual(manifest.permissions, ["sidePanel", "storage"]);
-  assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
+  assert.deepEqual(manifest.permissions, [
+
+    "storage",
+  ]);
+  assert.deepEqual(manifest.optional_permissions, ["nativeMessaging"]);
+  assert.deepEqual(
+    manifest.host_permissions,
+    undefined,
+  );
   assert.deepEqual(
     manifest.content_scripts?.flatMap((entry) => entry.matches ?? []),
     ["https://www.youtube.com/*"],
@@ -56,8 +59,9 @@ test("the extension keeps the reusable shell plus the approved YouTube capabilit
     readFileSync("src/App.tsx", "utf8"),
     readFileSync("src/components/main-panel.tsx", "utf8"),
     readFileSync("src/components/sidebar.tsx", "utf8"),
-    readFileSync("src/options-app.tsx", "utf8"),
+    readFileSync("src/extension-settings.tsx", "utf8"),
     readFileSync("src/i18n/messages.ts", "utf8"),
+    readFileSync("src/lib/note-folders.ts", "utf8"),
     readFileSync("src/pages/home-page.tsx", "utf8"),
     readFileSync("vite.config.ts", "utf8"),
   ].join("\n");
@@ -70,9 +74,11 @@ test("the extension keeps the reusable shell plus the approved YouTube capabilit
     );
   }
 
-  assert.match(
-    readFileSync("src/background.ts", "utf8"),
-    /setPanelBehavior/,
-    "the minimal service worker must retain toolbar-to-side-panel behavior",
-  );
+  const backgroundSource = readFileSync("src/background.ts", "utf8");
+  assert.doesNotMatch(backgroundSource, /sidePanel|setPanelBehavior/);
+  assert.equal(manifest.action.default_popup, "popup.html");
+  assert.equal(manifest.side_panel, undefined);
+  assert.match(backgroundSource, /createNoteFoldersMessageHandler/);
+  assert.doesNotMatch(backgroundSource, /pingIrudaNativeHost/);
+  assert.doesNotMatch(backgroundSource, /connectNative|sendNativeMessage/);
 });

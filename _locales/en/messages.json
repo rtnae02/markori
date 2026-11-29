@@ -1,11 +1,11 @@
 {
   "appName": {
-    "message": "Iruda"
+    "message": "Markori"
   },
   "appDescription": {
-    "message": "An Iruda side-panel shell ready for new features."
+    "message": "Bookmark YouTube videos from your Markdown notes, copy transcripts, take screenshots, clean up pages, and open Shorts as videos."
   },
   "actionTitle": {
-    "message": "Iruda"
+    "message": "Markori"
   }
 }

@@ -1,8 +1,17 @@
-import { mountYoutubeFolder } from "./runtime/folder";
-import { mountYoutubeWatched } from "./runtime/watched";
+import { mountYoutubeClean } from "./runtime/clean";
+import { mountYoutubeScreenshot } from "./runtime/screenshot";
+import { mountYoutubeShortsToWatch } from "./runtime/shorts-to-watch";
+import { mountYoutubeTranscript } from "./runtime/transcript";
+import { mountYoutubeTranscriptBridge } from "./runtime/transcript-bridge";
+import { mountYoutubeRegistration } from "./runtime/registration";
+import { mountYoutubeUrlSelector } from "./runtime/url-selector";
 import {
-  YOUTUBE_FOLDER_ENABLED_KEY,
-  YOUTUBE_WATCHED_ENABLED_KEY,
+  YOUTUBE_REGISTRATION_ENABLED_KEY,
+  YOUTUBE_CLEAN_ENABLED_KEY,
+  YOUTUBE_SCREENSHOT_ENABLED_KEY,
+  YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY,
+  YOUTUBE_TRANSCRIPT_ENABLED_KEY,
+  YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY,
   normalizeBoolean,
   normalizeYoutubeLanguage,
   type YoutubeRuntimeLanguage,
@@ -11,9 +20,10 @@ import {
   readYoutubeStorage,
   subscribeYoutubeStorage,
 } from "./runtime/chrome";
-
 const CONTENT_RUNTIME_KEY = "__irudaYoutubeContentRuntime";
 const EXTENSION_OPTIONS_KEY = "options";
+const TRANSCRIPT_EXPORT_QUERY = "iruda_transcript_export";
+const STARTUP_SYNC_RETRY_DELAYS = [250, 1_000, 3_000] as const;
 
 type FeatureRuntime = {
   enabled: boolean;
@@ -33,6 +43,9 @@ function isDesktopYoutube() {
 }
 
 if (isDesktopYoutube()) {
+  const transcriptExportContext = new URL(location.href).searchParams.get(
+    TRANSCRIPT_EXPORT_QUERY,
+  ) === "1";
   const runtimeGlobal = globalThis as typeof globalThis & {
     __irudaYoutubeContentRuntime?: ContentRuntime;
   };
@@ -40,16 +53,44 @@ if (isDesktopYoutube()) {
   runtimeGlobal[CONTENT_RUNTIME_KEY as "__irudaYoutubeContentRuntime"]
     ?.destroy();
 
-  const features: Record<"folder" | "watched", FeatureRuntime> = {
-    folder: {
-      enabled: false,
+  const features: Record<
+    | "registration"
+    | "urlSelector"
+    | "shortsToWatch"
+    | "clean"
+    | "screenshot"
+    | "transcript"
+    | "transcriptBridge",
+    FeatureRuntime
+  > = {
+    registration: { enabled: false, cleanup: null, mount: mountYoutubeRegistration },
+    urlSelector: { enabled: true, cleanup: null, mount: mountYoutubeUrlSelector },
+    // Transcript export needs this bridge even
+    // when the main Transcript capability is disabled.
+    transcriptBridge: {
+      enabled: true,
       cleanup: null,
-      mount: mountYoutubeFolder,
+      mount: mountYoutubeTranscriptBridge,
     },
-    watched: {
+    shortsToWatch: {
       enabled: false,
       cleanup: null,
-      mount: mountYoutubeWatched,
+      mount: mountYoutubeShortsToWatch,
+    },
+    clean: {
+      enabled: false,
+      cleanup: null,
+      mount: mountYoutubeClean,
+    },
+    screenshot: {
+      enabled: false,
+      cleanup: null,
+      mount: mountYoutubeScreenshot,
+    },
+    transcript: {
+      enabled: false,
+      cleanup: null,
+      mount: mountYoutubeTranscript,
     },
   };
 
@@ -57,17 +98,27 @@ if (isDesktopYoutube()) {
   let destroyed = false;
   let syncGeneration = 0;
   let syncChain = Promise.resolve();
+  const startupSyncTimers = new Set<number>();
 
   const unmount = (feature: FeatureRuntime) => {
-    feature.cleanup?.();
+    const cleanup = feature.cleanup;
     feature.cleanup = null;
+    try {
+      cleanup?.();
+    } catch {
+      // A broken cleanup must not block the remaining feature lifecycle.
+    }
   };
 
   const performSync = async () => {
     const generation = ++syncGeneration;
     const stored = await readYoutubeStorage([
-      YOUTUBE_FOLDER_ENABLED_KEY,
-      YOUTUBE_WATCHED_ENABLED_KEY,
+      YOUTUBE_REGISTRATION_ENABLED_KEY,
+      YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY,
+      YOUTUBE_CLEAN_ENABLED_KEY,
+      YOUTUBE_SCREENSHOT_ENABLED_KEY,
+      YOUTUBE_TRANSCRIPT_ENABLED_KEY,
+      YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY,
       EXTENSION_OPTIONS_KEY,
     ]);
 
@@ -81,14 +132,31 @@ if (isDesktopYoutube()) {
     const languageChanged = nextLanguage !== language;
     language = nextLanguage;
 
-    features.folder.enabled = normalizeBoolean(
-      stored[YOUTUBE_FOLDER_ENABLED_KEY],
+    features.registration.enabled = !transcriptExportContext && normalizeBoolean(
+      stored[YOUTUBE_REGISTRATION_ENABLED_KEY],
       false,
     );
-    features.watched.enabled = normalizeBoolean(
-      stored[YOUTUBE_WATCHED_ENABLED_KEY],
+    features.shortsToWatch.enabled = !transcriptExportContext
+      && normalizeBoolean(stored[YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY], false);
+    features.clean.enabled = !transcriptExportContext && normalizeBoolean(
+      stored[YOUTUBE_CLEAN_ENABLED_KEY],
       false,
     );
+    features.screenshot.enabled = !transcriptExportContext && normalizeBoolean(
+      stored[YOUTUBE_SCREENSHOT_ENABLED_KEY],
+      false,
+    );
+    const transcriptEnabled = !transcriptExportContext && (
+      normalizeBoolean(stored[YOUTUBE_TRANSCRIPT_ENABLED_KEY], false)
+      // One-way compatibility for the former standalone Actions toggle.
+      || normalizeBoolean(
+        stored[YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY],
+        false,
+      )
+    );
+    features.transcript.enabled = transcriptEnabled;
+    features.transcriptBridge.enabled = true;
+    features.urlSelector.enabled = !transcriptExportContext;
 
     for (const feature of Object.values(features)) {
       if (!feature.enabled) {
@@ -101,12 +169,23 @@ if (isDesktopYoutube()) {
       }
 
       if (!feature.cleanup) {
-        const cleanup = await feature.mount(language);
-        if (destroyed || generation !== syncGeneration || !feature.enabled) {
-          cleanup();
-          continue;
+        try {
+          const cleanup = await feature.mount(language);
+          if (destroyed || generation !== syncGeneration || !feature.enabled) {
+            try {
+              cleanup();
+            } catch {
+              // Stale feature cleanup is best effort during a newer sync.
+            }
+            continue;
+          }
+          feature.cleanup = cleanup;
+        } catch {
+          // Feature startup is isolated, so an earlier optional feature cannot
+          // suppress Transcript. The bounded startup resync and page lifecycle
+          // resync below retry without requiring a Side Panel toggle.
+          feature.cleanup = null;
         }
-        feature.cleanup = cleanup;
       }
     }
   };
@@ -120,19 +199,41 @@ if (isDesktopYoutube()) {
     return syncChain;
   };
 
+  const scheduleSync = (delay: number) => {
+    const timer = window.setTimeout(() => {
+      startupSyncTimers.delete(timer);
+      if (!destroyed) void sync();
+    }, delay);
+    startupSyncTimers.add(timer);
+  };
+
   const unsubscribeStorage = subscribeYoutubeStorage((changes, areaName) => {
     if (areaName !== "local") {
       return;
     }
 
     if (
-      changes[YOUTUBE_FOLDER_ENABLED_KEY]
-      || changes[YOUTUBE_WATCHED_ENABLED_KEY]
+      changes[YOUTUBE_REGISTRATION_ENABLED_KEY]
+      || changes[YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY]
+      || changes[YOUTUBE_CLEAN_ENABLED_KEY]
+      || changes[YOUTUBE_SCREENSHOT_ENABLED_KEY]
+      || changes[YOUTUBE_TRANSCRIPT_ENABLED_KEY]
+      || changes[YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY]
       || changes[EXTENSION_OPTIONS_KEY]
     ) {
       void sync();
     }
   });
+
+  const handlePageLifecycle = () => {
+    if (!destroyed) void sync();
+  };
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") handlePageLifecycle();
+  };
+  window.addEventListener("pageshow", handlePageLifecycle, true);
+  window.addEventListener("yt-navigate-finish", handlePageLifecycle, true);
+  document.addEventListener("visibilitychange", handleVisibilityChange, true);
 
   const destroy = () => {
     if (destroyed) {
@@ -140,7 +241,16 @@ if (isDesktopYoutube()) {
     }
     destroyed = true;
     syncGeneration += 1;
+    for (const timer of startupSyncTimers) window.clearTimeout(timer);
+    startupSyncTimers.clear();
     unsubscribeStorage();
+    window.removeEventListener("pageshow", handlePageLifecycle, true);
+    window.removeEventListener("yt-navigate-finish", handlePageLifecycle, true);
+    document.removeEventListener(
+      "visibilitychange",
+      handleVisibilityChange,
+      true,
+    );
     for (const feature of Object.values(features)) {
       unmount(feature);
     }
@@ -153,4 +263,5 @@ if (isDesktopYoutube()) {
   };
 
   void sync();
+  for (const delay of STARTUP_SYNC_RETRY_DELAYS) scheduleSync(delay);
 }

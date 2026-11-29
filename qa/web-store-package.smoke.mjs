@@ -46,6 +46,9 @@ test("the real production dist becomes a complete root-level Web Store ZIP", asy
     const manifest = JSON.parse(
       await readFile(path.join(DIST_DIR, "manifest.json"), "utf8"),
     );
+    const sourceManifest = JSON.parse(
+      await readFile(path.join(ROOT_DIR, "public", "manifest.json"), "utf8"),
+    );
     const youtubeContentScript = await readFile(
       path.join(DIST_DIR, "content-scripts", "youtube.js"),
       "utf8",
@@ -65,13 +68,31 @@ test("the real production dist becomes a complete root-level Web Store ZIP", asy
     );
     assert.equal(zipEntries.some((entry) => entry.startsWith("dist/")), false);
     assert.ok(zipEntries.includes("manifest.json"));
-    assert.ok(zipEntries.includes("options.html"));
-    assert.ok(zipEntries.includes("sidepanel.html"));
+    assert.ok(!zipEntries.includes("options.html"));
+    assert.ok(zipEntries.includes("popup.html"));
+    assert.ok(zipEntries.includes("note-folders.html"));
     assert.ok(zipEntries.includes("licenses.json"));
     assert.ok(zipEntries.includes("THIRD_PARTY_NOTICES.txt"));
     assert.equal(zipEntries.some((entry) => entry.startsWith("src/")), false);
-    assert.deepEqual(manifest.permissions, ["sidePanel", "storage"]);
-    assert.equal(Object.hasOwn(manifest, "host_permissions"), false);
+    assert.equal(
+      manifest.key,
+      sourceManifest.key,
+      "the unpacked production Manifest must preserve the stable local extension ID",
+    );
+    assert.equal(
+      Object.hasOwn(result.manifest, "key"),
+      false,
+      "the Web Store Manifest must omit the development-only key field",
+    );
+    assert.deepEqual(manifest.permissions, [
+
+      "storage",
+    ]);
+    assert.deepEqual(manifest.optional_permissions, ["nativeMessaging"]);
+    assert.deepEqual(
+      manifest.host_permissions,
+      undefined,
+    );
     assert.deepEqual(
       manifest.content_scripts?.flatMap((entry) => entry.matches ?? []),
       ["https://www.youtube.com/*"],
@@ -84,8 +105,8 @@ test("the real production dist becomes a complete root-level Web Store ZIP", asy
     );
     assert.doesNotMatch(
       packagedJavaScript,
-      /chrome\.(?:identity|tabs|alarms|scripting)|connectNative|sendNativeMessage/,
-      "the packaged shell must not contain retired privileged integrations",
+      /chrome\.(?:tabs|alarms|scripting)|connectNative/,
+      "the packaged shell must not contain unrelated privileged integrations",
     );
     assert.match(result.sha256, /^[a-f0-9]{64}$/);
   } finally {

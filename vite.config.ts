@@ -35,8 +35,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        sidepanel: path.resolve(__dirname, "sidepanel.html"),
-        options: path.resolve(__dirname, "options.html"),
+        popup: path.resolve(__dirname, "popup.html"),
+        licenses: path.resolve(__dirname, "licenses.html"),
+        noteFolders: path.resolve(__dirname, "note-folders.html"),
         background: path.resolve(__dirname, "src/background.ts"),
         youtube: path.resolve(__dirname, "src/plugins/youtube/content-script.ts"),
       },

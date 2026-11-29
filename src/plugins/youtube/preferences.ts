@@ -1,13 +1,12 @@
 import {
   callChromeMethod,
   getChromeExtensionApi,
-} from "@/lib/extension";
+} from "../../lib/extension.ts";
 import {
   getDefaultYoutubeFeaturePreferences,
   normalizeYoutubeFeaturePreferences,
   type YoutubeFeaturePreferences,
-  type YoutubeWatchedOverlayMode,
-} from "@/plugins/youtube/preferences-model";
+} from "./preferences-model.ts";
 
 export {
   getDefaultYoutubeFeaturePreferences,
@@ -15,22 +14,50 @@ export {
 };
 export type {
   YoutubeFeaturePreferences,
-  YoutubeWatchedOverlayMode,
 };
 
-export const YOUTUBE_FOLDER_ENABLED_KEY = "plugin_youtube_enabled";
-export const YOUTUBE_WATCHED_ENABLED_KEY = "yt_watched_enabled";
-export const YOUTUBE_WATCHED_OVERLAY_KEY = "ytwl_overlay_mode";
+export const YOUTUBE_REGISTRATION_ENABLED_KEY = "yt_registration_enabled";
+export const YOUTUBE_REGISTRATION_OVERLAY_KEY = "yt_iruda_registration_overlay_mode";
+export const YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY =
+  "yt_shorts_to_watch_enabled";
+export const YOUTUBE_CLEAN_ENABLED_KEY = "plugin_youtube_clean_enabled";
+export const YOUTUBE_CLEAN_HIDE_SHORTS_KEY = "hideShorts";
+export const YOUTUBE_CLEAN_HIDE_COMMENTS_KEY = "hideComments";
+export const YOUTUBE_CLEAN_HIDE_HOME_FEED_KEY = "hideHomePage";
+export const YOUTUBE_CLEAN_HIDE_RELATED_KEY = "hideRelated";
+export const YOUTUBE_SCREENSHOT_ENABLED_KEY = "yt_screenshot_enabled";
+export const YOUTUBE_TRANSCRIPT_ENABLED_KEY = "yt_transcript_enabled";
+// Legacy mirror kept so existing Transcript Actions users migrate without
+// losing their enabled state. New UI and runtime use transcriptEnabled only.
+export const YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY =
+  "yt_transcript_actions_enabled";
 
 const YOUTUBE_LOCAL_MIRROR_KEY = "iruda-youtube-preferences";
+// Each UI field owns only its storage key. Transcript output settings belong
+// to the transcript runtime and are never part of a feature-toggle save.
+const PREFERENCE_STORAGE_KEYS = {
+  registrationEnabled: YOUTUBE_REGISTRATION_ENABLED_KEY,
+  registrationOverlayMode: YOUTUBE_REGISTRATION_OVERLAY_KEY,
+  shortsToWatchEnabled: YOUTUBE_SHORTS_TO_WATCH_ENABLED_KEY,
+  cleanEnabled: YOUTUBE_CLEAN_ENABLED_KEY,
+  cleanHideShorts: YOUTUBE_CLEAN_HIDE_SHORTS_KEY,
+  cleanHideComments: YOUTUBE_CLEAN_HIDE_COMMENTS_KEY,
+  cleanHideHomeFeed: YOUTUBE_CLEAN_HIDE_HOME_FEED_KEY,
+  cleanHideRelated: YOUTUBE_CLEAN_HIDE_RELATED_KEY,
+  screenshotEnabled: YOUTUBE_SCREENSHOT_ENABLED_KEY,
+  transcriptEnabled: YOUTUBE_TRANSCRIPT_ENABLED_KEY,
+} satisfies Record<keyof YoutubeFeaturePreferences, string>;
+const YOUTUBE_PREFERENCE_STORAGE_KEYS = [
+  ...Object.values(PREFERENCE_STORAGE_KEYS),
+  YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY,
+];
 
-function preferencesFromStorageItems(
-  items: Record<string, unknown>,
-): YoutubeFeaturePreferences {
+function preferencesFromStorageItems(items: Record<string, unknown>): YoutubeFeaturePreferences {
   return normalizeYoutubeFeaturePreferences({
-    folderEnabled: items[YOUTUBE_FOLDER_ENABLED_KEY],
-    watchedEnabled: items[YOUTUBE_WATCHED_ENABLED_KEY],
-    watchedOverlayMode: items[YOUTUBE_WATCHED_OVERLAY_KEY],
+    ...Object.fromEntries(Object.entries(PREFERENCE_STORAGE_KEYS).map(
+      ([field, key]) => [field, items[key]],
+    )),
+    transcriptActionsEnabled: items[YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY],
   });
 }
 
@@ -69,17 +96,14 @@ async function readChromePreferences() {
     return null;
   }
 
-  return await new Promise<YoutubeFeaturePreferences>((resolve) => {
+  return await new Promise<YoutubeFeaturePreferences>((resolve, reject) => {
     callChromeMethod(
       storage,
       storage.get,
-      [
-        YOUTUBE_FOLDER_ENABLED_KEY,
-        YOUTUBE_WATCHED_ENABLED_KEY,
-        YOUTUBE_WATCHED_OVERLAY_KEY,
-      ],
+      [...YOUTUBE_PREFERENCE_STORAGE_KEYS],
       (items: Record<string, unknown>) => {
-        void chromeApi?.runtime?.lastError;
+        const error = chromeApi?.runtime?.lastError?.message;
+        if (error) { reject(new Error(error)); return; }
         resolve(preferencesFromStorageItems(items));
       },
     );
@@ -87,7 +111,7 @@ async function readChromePreferences() {
 }
 
 async function writeChromePreferences(
-  preferences: YoutubeFeaturePreferences,
+  patch: Partial<YoutubeFeaturePreferences>,
 ) {
   const chromeApi = getChromeExtensionApi();
   const storage = chromeApi?.storage?.local;
@@ -96,17 +120,25 @@ async function writeChromePreferences(
     return;
   }
 
-  await new Promise<void>((resolve) => {
+  const normalized = normalizeYoutubeFeaturePreferences(patch);
+  const items: Record<string, unknown> = {};
+  for (const field of Object.keys(PREFERENCE_STORAGE_KEYS) as (keyof YoutubeFeaturePreferences)[]) {
+    if (Object.hasOwn(patch, field)) items[PREFERENCE_STORAGE_KEYS[field]] = normalized[field];
+  }
+  if (Object.hasOwn(patch, "transcriptEnabled")) {
+    // Keep compatibility only when the user explicitly changes this toggle.
+    items[YOUTUBE_TRANSCRIPT_ACTIONS_ENABLED_KEY] = normalized.transcriptEnabled;
+  }
+  if (Object.keys(items).length === 0) return;
+
+  await new Promise<void>((resolve, reject) => {
     callChromeMethod(
       storage,
       storage.set,
-      {
-        [YOUTUBE_FOLDER_ENABLED_KEY]: preferences.folderEnabled,
-        [YOUTUBE_WATCHED_ENABLED_KEY]: preferences.watchedEnabled,
-        [YOUTUBE_WATCHED_OVERLAY_KEY]: preferences.watchedOverlayMode,
-      },
+      items,
       () => {
-        void chromeApi?.runtime?.lastError;
+        const error = chromeApi?.runtime?.lastError?.message;
+        if (error) { reject(new Error(error)); return; }
         resolve();
       },
     );
@@ -118,24 +150,21 @@ export async function loadYoutubeFeaturePreferences() {
     await readChromePreferences()
   ) ?? readLocalPreferences();
   writeLocalPreferences(preferences);
-  await writeChromePreferences(preferences);
   return preferences;
 }
 
 export async function saveYoutubeFeaturePreferences(
   patch: Partial<YoutubeFeaturePreferences>,
 ) {
-  const current = (
-    await readChromePreferences()
-  ) ?? readLocalPreferences();
-  const next = normalizeYoutubeFeaturePreferences({
-    ...current,
+  await writeChromePreferences(patch);
+  // Re-read committed storage so this result includes concurrent changes from
+  // other surfaces. The no-Chrome fallback merges against the latest mirror.
+  const saved = (await readChromePreferences()) ?? normalizeYoutubeFeaturePreferences({
+    ...readLocalPreferences(),
     ...patch,
   });
-
-  writeLocalPreferences(next);
-  await writeChromePreferences(next);
-  return next;
+  writeLocalPreferences(saved);
+  return saved;
 }
 
 export function subscribeYoutubeFeaturePreferences(
@@ -150,11 +179,7 @@ export function subscribeYoutubeFeaturePreferences(
     ) => {
       if (
         areaName !== "local"
-        || !(
-          changes[YOUTUBE_FOLDER_ENABLED_KEY]
-          || changes[YOUTUBE_WATCHED_ENABLED_KEY]
-          || changes[YOUTUBE_WATCHED_OVERLAY_KEY]
-        )
+        || !YOUTUBE_PREFERENCE_STORAGE_KEYS.some((key) => changes[key])
       ) {
         return;
       }
@@ -165,6 +190,8 @@ export function subscribeYoutubeFeaturePreferences(
         }
         writeLocalPreferences(preferences);
         listener(preferences);
+      }).catch(() => {
+        // Keep the last confirmed state; explicit loads and saves report failures.
       });
     };
 

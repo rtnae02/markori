@@ -2,18 +2,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const source = readFileSync("src/options-app.tsx", "utf8");
+const source = readFileSync("src/extension-settings.tsx", "utf8");
+const appSource = readFileSync("src/App.tsx", "utf8");
 
-test("options keeps only reusable shell preferences", () => {
+test("shell settings expose display, help, and license surfaces", () => {
   assert.match(source, /themeMode/);
-  assert.match(source, /railTooltips/);
+  assert.doesNotMatch(source, /getAuthAccount|signOut|LoginDialog|messages\.login/);
   assert.match(source, /type AppLanguage/);
-  assert.match(source, /role="switch"/);
-  assert.match(source, /aria-pressed=\{active\}/);
-  assert.match(source, /loadThirdPartyLicenses/);
-  assert.match(source, /activePanel === "licenses"/);
+  assert.match(source, /aria-pressed=\{options.themeMode === mode\}/);
+  assert.match(source, /aria-haspopup="listbox"/);
+  assert.match(source, /role="listbox"/);
+  assert.match(source, /role="option"/);
+  assert.match(source, /data-floating-surface="true"/);
+  assert.match(source, /href="licenses.html"/);
+  assert.match(readFileSync("src/licenses-page.tsx", "utf8"), /loadThirdPartyLicenses/);
+  assert.doesNotMatch(source, /activePanel|NavigationButton/);
+  assert.match(source, /href=\{IRUDA_WEBSITE_URL\}/);
+  assert.match(readFileSync("src/lib/support-links.ts", "utf8"), /https:\/\/iruda\.app\//);
+  assert.match(source, /mailto:hello@iruda\.app/);
+  assert.match(source, /href=\{IRUDA_COFFEE_URL\}/);
+  assert.match(readFileSync("src/lib/support-links.ts", "utf8"), /https:\/\/github\.com\/sponsors\/rtnae02/);
+  assert.doesNotMatch(source, /railTooltips|role="switch"/);
   assert.doesNotMatch(
     source,
-    /account|support|toggleMode|native|calendar|planner|usage/i,
+    /toggleMode|native|calendar|planner|usage/i,
   );
+  assert.doesNotMatch(source, /chrome\./);
+  assert.match(source, /document\.documentElement\.lang = options\.lang/);
+  assert.match(appSource, /document\.documentElement\.lang = options\.lang/);
 });

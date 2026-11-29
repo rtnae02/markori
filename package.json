@@ -1,7 +1,7 @@
 {
   "name": "iruda-extension-sidepanel",
   "private": true,
-  "version": "0.1.7",
+  "version": "0.1.10",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"
@@ -9,13 +9,15 @@
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
     "licenses": "node scripts/generate-licenses.mjs",
+    "theme-css": "node scripts/generate-theme-css.mjs",
+    "theme-css:check": "node scripts/generate-theme-css.mjs --check",
     "dev": "vite",
-    "build": "npm run icons && npm run licenses && tsc -b && vite build && node scripts/sync-root-loader.mjs",
+    "build": "npm run icons && npm run licenses && npm run theme-css && tsc -b && vite build && node scripts/sync-root-loader.mjs",
     "release:web-store": "npm audit --audit-level=high && npm run verify && node scripts/package-web-store.mjs",
     "preview": "vite preview",
     "sync-root-loader": "node scripts/sync-root-loader.mjs",
     "test": "node --test qa/*.test.mjs qa/*.test.ts",
-    "test:extension": "node --test qa/*.smoke.mjs",
+    "test:extension": "node --test --test-concurrency=1 qa/*.smoke.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "verify": "npm run test && npm run typecheck && npm run build && npm run test:extension"
   },
@@ -32,7 +34,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "playwright": "^1.58.2",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.3",
     "tailwindcss": "^4.1.18",
     "typescript": "~5.9.3",
     "vite": "^7.2.4"

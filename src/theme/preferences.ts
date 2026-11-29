@@ -1,9 +1,9 @@
 import {
-  callChromeMethod,
   getChromeExtensionApi,
+  readExtensionStorageValue,
+  writeExtensionStorageValue,
 } from "@/lib/extension";
-import { DEFAULT_THEME_APPEARANCE } from "@/theme/defaultAppearance";
-import type { ThemeAppearance, ThemeMode } from "@/theme/types";
+import type { ThemeMode } from "@/theme/types";
 
 export type AppLanguage = "ko" | "en";
 
@@ -15,11 +15,6 @@ export type ExtensionOptions = {
 
 const OPTIONS_STORAGE_KEY = "options";
 const LOCAL_OPTIONS_STORAGE_KEY = "iruda-shell-options";
-const ACCENT = {
-  light: "#3379EB",
-  dark: "#96B8ED",
-};
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -66,47 +61,14 @@ function writeLocalOptions(options: ExtensionOptions) {
 }
 
 async function readChromeOptions() {
-  const chromeApi = getChromeExtensionApi();
-  const storage = chromeApi?.storage?.local;
-  const get = storage?.get;
-
-  if (!get) {
-    return null;
-  }
-
-  return new Promise<ExtensionOptions>((resolve) => {
-    callChromeMethod(
-      storage,
-      get,
-      OPTIONS_STORAGE_KEY,
-      (items: Record<string, unknown>) => {
-        void chromeApi?.runtime?.lastError;
-        resolve(normalizeExtensionOptions(items[OPTIONS_STORAGE_KEY]));
-      },
-    );
-  });
+  const result = await readExtensionStorageValue(OPTIONS_STORAGE_KEY);
+  return result.available
+    ? normalizeExtensionOptions(result.value)
+    : null;
 }
 
 async function writeChromeOptions(options: ExtensionOptions) {
-  const chromeApi = getChromeExtensionApi();
-  const storage = chromeApi?.storage?.local;
-  const set = storage?.set;
-
-  if (!set) {
-    return;
-  }
-
-  await new Promise<void>((resolve) => {
-    callChromeMethod(
-      storage,
-      set,
-      { [OPTIONS_STORAGE_KEY]: options },
-      () => {
-        void chromeApi?.runtime?.lastError;
-        resolve();
-      },
-    );
-  });
+  return await writeExtensionStorageValue(OPTIONS_STORAGE_KEY, options);
 }
 
 export function getDefaultExtensionOptions(): ExtensionOptions {
@@ -120,7 +82,6 @@ export function getDefaultExtensionOptions(): ExtensionOptions {
 export async function loadExtensionOptions() {
   const options = (await readChromeOptions()) ?? readLocalOptions();
   writeLocalOptions(options);
-  await writeChromeOptions(options);
   return options;
 }
 
@@ -133,8 +94,9 @@ export async function saveExtensionOptions(
     ...patch,
   });
 
-  writeLocalOptions(next);
   await writeChromeOptions(next);
+  writeLocalOptions(next);
+  return next;
 }
 
 export function subscribeExtensionOptions(
@@ -174,21 +136,4 @@ export function subscribeExtensionOptions(
   }
 
   return () => {};
-}
-
-export function toThemeAppearance(
-  _options: ExtensionOptions,
-  baseAppearance: ThemeAppearance = DEFAULT_THEME_APPEARANCE,
-): ThemeAppearance {
-  return {
-    ...baseAppearance,
-    light: {
-      ...baseAppearance.light,
-      accent: ACCENT.light,
-    },
-    dark: {
-      ...baseAppearance.dark,
-      accent: ACCENT.dark,
-    },
-  };
 }

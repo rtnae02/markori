@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { DEFAULT_THEME_APPEARANCE } from "../src/theme/defaultAppearance.ts";
 import {
-  applyThemeAppearance,
+  applyThemeMode,
   buildThemeCssVariables,
 } from "../src/theme/runtime.ts";
 
@@ -67,7 +66,7 @@ function blend(foreground: RGB, background: RGB, alpha: number): RGB {
 }
 
 test("light mode exposes the Electron semantic theme contract", () => {
-  const variables = buildThemeCssVariables("light", DEFAULT_THEME_APPEARANCE);
+  const variables = buildThemeCssVariables("light");
 
   assert.deepEqual(
     {
@@ -121,7 +120,7 @@ test("light mode exposes the Electron semantic theme contract", () => {
 });
 
 test("dark mode exposes the Electron semantic theme contract", () => {
-  const variables = buildThemeCssVariables("dark", DEFAULT_THEME_APPEARANCE);
+  const variables = buildThemeCssVariables("dark");
 
   assert.deepEqual(
     {
@@ -199,7 +198,7 @@ test("applying a theme publishes semantic tokens and compatibility aliases", () 
   });
 
   try {
-    applyThemeAppearance("dark", DEFAULT_THEME_APPEARANCE);
+    applyThemeMode("dark");
   } finally {
     Reflect.deleteProperty(globalThis, "document");
   }
@@ -216,43 +215,38 @@ test("applying a theme publishes semantic tokens and compatibility aliases", () 
 });
 
 test("the startup stylesheet exposes the same semantic roles before JavaScript runs", () => {
-  const stylesheet = readFileSync(
+  const entryStylesheet = readFileSync(
     new URL("../src/index.css", import.meta.url),
     "utf8",
   );
-  const rootBlock = stylesheet.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-  const darkBlock = stylesheet.match(/\.dark\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-
-  assert.match(rootBlock, /--surface-floating:\s*0 0% 100%;/);
-  assert.match(rootBlock, /--state-selected:\s*240 5\.9% 90%;/);
-  assert.match(rootBlock, /--status-busy:\s*221\.2 83\.2% 53\.3%;/);
-  assert.match(rootBlock, /--status-error:\s*0 72\.2% 50\.6%;/);
-  assert.match(rootBlock, /--status-pending:\s*32\.1 94\.6% 43\.7%;/);
-  assert.match(rootBlock, /--status-ready:\s*142\.1 76\.2% 36\.3%;/);
-  assert.match(rootBlock, /--status-error-foreground:\s*0 70% 35\.3%;/);
-  assert.match(rootBlock, /--status-pending-foreground:\s*20\.9 90\.2% 32%;/);
-  assert.match(rootBlock, /--status-ready-foreground:\s*142\.8 64\.2% 24\.1%;/);
-  assert.match(
-    rootBlock,
-    /--elevation-1:\s*0 1px 3px 0 rgba\(0, 0, 0, 0\.05\), 0 1px 2px -1px rgba\(0, 0, 0, 0\.05\);/,
+  const generatedStylesheet = readFileSync(
+    new URL("../src/theme/generated-startup-theme.css", import.meta.url),
+    "utf8",
   );
-
-  assert.match(darkBlock, /--surface-floating:\s*240 5\.9% 10%;/);
-  assert.match(darkBlock, /--state-selected:\s*240 3\.7% 15\.9%;/);
-  assert.match(darkBlock, /--primary-foreground:\s*var\(--background\);/);
-  assert.match(darkBlock, /--accent-foreground:\s*var\(--background\);/);
-  assert.match(darkBlock, /--status-error-foreground:\s*0 90\.6% 70\.8%;/);
-  assert.match(darkBlock, /--status-pending-foreground:\s*42\.9 96\.4% 56\.3%;/);
-  assert.match(darkBlock, /--status-ready-foreground:\s*141\.9 69\.2% 58%;/);
   assert.match(
-    darkBlock,
-    /--elevation-1:\s*0 1px 3px 0 rgba\(0, 0, 0, 0\.3\), 0 1px 2px -1px rgba\(0, 0, 0, 0\.3\);/,
+    entryStylesheet,
+    /@import "\.\/theme\/generated-startup-theme\.css";/,
   );
+  assert.match(generatedStylesheet, /Do not edit directly/);
+
+  const parseBlock = (selector: string) => {
+    const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const block = generatedStylesheet.match(
+      new RegExp(`${escapedSelector}\\s*\\{([\\s\\S]*?)\\n\\}`),
+    )?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)]
+        .map((match) => [match[1], match[2].trim()]),
+    );
+  };
+
+  assert.deepEqual(parseBlock(":root"), buildThemeCssVariables("light"));
+  assert.deepEqual(parseBlock(".dark"), buildThemeCssVariables("dark"));
 });
 
 test("legacy extension variables remain aliases of the semantic roles", () => {
   for (const mode of ["light", "dark"] as const) {
-    const variables = buildThemeCssVariables(mode, DEFAULT_THEME_APPEARANCE);
+    const variables = buildThemeCssVariables(mode);
 
     assert.equal(variables["--card"], variables["--surface-floating"], `${mode}:card`);
     assert.equal(variables["--popover"], variables["--surface-floating"], `${mode}:popover`);
@@ -294,21 +288,8 @@ test("legacy extension variables remain aliases of the semantic roles", () => {
   }
 });
 
-test("the default appearance uses stock zinc and blue palette values", () => {
-  assert.deepEqual(DEFAULT_THEME_APPEARANCE.light, {
-    background: "#FFFFFF",
-    foreground: "#09090B",
-    accent: "#2563EB",
-  });
-  assert.deepEqual(DEFAULT_THEME_APPEARANCE.dark, {
-    background: "#09090B",
-    foreground: "#FAFAFA",
-    accent: "#3B82F6",
-  });
-});
-
 test("dark primary controls meet AA text contrast", () => {
-  const variables = buildThemeCssVariables("dark", DEFAULT_THEME_APPEARANCE);
+  const variables = buildThemeCssVariables("dark");
   const ratio = contrastRatio(
     variables["--primary-foreground"],
     variables["--primary"],
@@ -319,7 +300,7 @@ test("dark primary controls meet AA text contrast", () => {
 
 test("status text tokens meet AA contrast on tinted status surfaces", () => {
   for (const mode of ["light", "dark"] as const) {
-    const variables = buildThemeCssVariables(mode, DEFAULT_THEME_APPEARANCE);
+    const variables = buildThemeCssVariables(mode);
 
     for (const status of ["error", "pending", "ready"] as const) {
       const foreground = variables[`--status-${status}-foreground`];

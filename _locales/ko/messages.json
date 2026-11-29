@@ -1,11 +1,11 @@
 {
   "appName": {
-    "message": "Iruda"
+    "message": "Markori"
   },
   "appDescription": {
-    "message": "새 기능을 만들기 위한 Iruda 사이드 패널 셸입니다."
+    "message": "Markdown 노트에 있는 YouTube 영상에 북마크를 표시하고 자막·스크린샷 저장, 클린 모드와 Shorts 도구를 제공하는 확장 프로그램입니다."
   },
   "actionTitle": {
-    "message": "Iruda"
+    "message": "Markori"
   }
 }

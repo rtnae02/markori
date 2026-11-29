@@ -62,8 +62,8 @@ async function createRootManifest() {
     manifest.options_page = prefixDistPath(manifest.options_page);
   }
 
-  if (manifest.side_panel?.default_path) {
-    manifest.side_panel.default_path = prefixDistPath(manifest.side_panel.default_path);
+  if (manifest.action?.default_popup) {
+    manifest.action.default_popup = prefixDistPath(manifest.action.default_popup);
   }
 
   if (Array.isArray(manifest.content_scripts)) {

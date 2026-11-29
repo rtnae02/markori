@@ -1,121 +1,341 @@
-import { FolderOpen, MonitorCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  BookmarkPlus,
+  BrushCleaning,
+  Camera,
+  FileText,
+  Info,
+  Settings2,
+  TvMinimalPlay,
+  X,
+} from "lucide-react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { AppMessages } from "@/i18n/messages";
-import { cn } from "@/lib/cn";
 import {
   getDefaultYoutubeFeaturePreferences,
   loadYoutubeFeaturePreferences,
   saveYoutubeFeaturePreferences,
   subscribeYoutubeFeaturePreferences,
   type YoutubeFeaturePreferences,
-  type YoutubeWatchedOverlayMode,
 } from "@/plugins/youtube/preferences";
+import { FeatureCheckbox } from "@/plugins/youtube/settings-controls";
+import { YoutubeRegistrationSettings } from "@/plugins/youtube/registration-settings";
+import { YoutubeCleanSettings } from "@/plugins/youtube/clean-settings";
+import "./youtube-page.css";
 
-function FeatureSwitch({
-  checked,
-  disabled,
-  label,
-  onChange,
+function useDismissablePopover(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !ref.current?.contains(event.target)) {
+        close();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [close, open]);
+
+  return ref;
+}
+
+type PluginPopoverPlacement = "bottom-end" | "top-end";
+
+function usePluginPopoverPosition(
+  open: boolean,
+  triggerRef: RefObject<HTMLElement | null>,
+  popoverRef: RefObject<HTMLElement | null>,
+) {
+  const [placement, setPlacement] =
+    useState<PluginPopoverPlacement>("bottom-end");
+  const [floatingStyle, setFloatingStyle] = useState<CSSProperties>({
+    visibility: "hidden",
+  });
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    const popover = popoverRef.current;
+    if (!trigger || !popover) return;
+
+    const mainPanel = trigger.closest<HTMLElement>(".main-panel");
+    const boundary = mainPanel?.getBoundingClientRect();
+    const boundaryLeft = boundary?.left ?? 0;
+    const boundaryRight = boundary?.right ?? window.innerWidth;
+    const boundaryTop = boundary?.top ?? 0;
+    const boundaryBottom = boundary?.bottom ?? window.innerHeight;
+    const triggerRect = trigger.getBoundingClientRect();
+    const boundaryPadding = 8;
+    const gap = 8;
+    const width = Math.min(
+      320,
+      Math.max(0, boundaryRight - boundaryLeft - boundaryPadding * 2),
+    );
+    const left = Math.min(
+      Math.max(boundaryLeft + boundaryPadding, triggerRect.right - width),
+      boundaryRight - boundaryPadding - width,
+    );
+    const popoverStyle = window.getComputedStyle(popover);
+    const borderHeight =
+      Number.parseFloat(popoverStyle.borderTopWidth)
+      + Number.parseFloat(popoverStyle.borderBottomWidth);
+    const naturalHeight = Math.min(
+      popover.scrollHeight + borderHeight,
+      460,
+    );
+    const availableAbove = Math.max(
+      0,
+      triggerRect.top - boundaryTop - gap - boundaryPadding,
+    );
+    const availableBelow = Math.max(
+      0,
+      boundaryBottom - triggerRect.bottom - gap - boundaryPadding,
+    );
+    const opensAbove =
+      naturalHeight > availableBelow && availableAbove > availableBelow;
+    const maxHeight = Math.min(
+      naturalHeight,
+      opensAbove ? availableAbove : availableBelow,
+    );
+    const top = opensAbove
+      ? triggerRect.top - gap - maxHeight
+      : triggerRect.bottom + gap;
+
+    setPlacement(opensAbove ? "top-end" : "bottom-end");
+    setFloatingStyle({
+      left,
+      top,
+      width,
+      maxHeight,
+      visibility: "visible",
+    });
+  }, [popoverRef, triggerRef]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setFloatingStyle({ visibility: "hidden" });
+      return;
+    }
+
+    updatePosition();
+    const popover = popoverRef.current;
+    const resizeObserver = typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(updatePosition);
+    if (popover) resizeObserver?.observe(popover);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, popoverRef, updatePosition]);
+
+  return { floatingStyle, placement };
+}
+
+function InfoPopover({
+  id,
+  title,
+  help,
+  helpLabel,
+  closeLabel,
 }: {
-  checked: boolean;
-  disabled: boolean;
-  label: string;
-  onChange: (checked: boolean) => void;
+  id: string;
+  title: string;
+  help: string;
+  helpLabel: string;
+  closeLabel: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const ref = useDismissablePopover(open, close);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { floatingStyle, placement } = usePluginPopoverPosition(
+    open,
+    triggerRef,
+    popoverRef,
+  );
+  const titleId = `${id}-title`;
+
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-150",
-        checked
-          ? "border-[hsl(var(--primary))] bg-[hsl(var(--primary))]"
-          : "border-[hsl(var(--border))] bg-[hsl(var(--muted))]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring)/0.42)]",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-      )}
-      onClick={() => onChange(!checked)}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-0.5 size-[18px] rounded-full bg-white shadow-sm transition-transform duration-150",
-          checked ? "translate-x-[20px]" : "translate-x-0.5",
-        )}
-      />
-    </button>
+    <div ref={ref} className="plugin-renderer__info-wrap">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="plugin-renderer__info"
+        aria-label={helpLabel}
+        aria-controls={id}
+        aria-expanded={open}
+        title={helpLabel}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <Info />
+      </button>
+      {open ? (
+        <div
+          ref={popoverRef}
+          id={id}
+          className="plugin-renderer__info-popover"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby={titleId}
+          data-floating-placement={placement}
+          style={floatingStyle}
+        >
+          <div className="plugin-renderer__info-popover-header">
+            <strong id={titleId} className="plugin-renderer__info-popover-title">
+              {title}
+            </strong>
+            <button
+              type="button"
+              className="plugin-renderer__info-close"
+              aria-label={closeLabel}
+              onClick={close}
+            >
+              <X />
+            </button>
+          </div>
+          <p className="plugin-renderer__info-popover-body">{help}</p>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function FeatureCard({
+function SettingsPopover({
+  label,
+  disabled,
+  initialOpen = false,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  initialOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  const close = () => setOpen(false);
+  const ref = useDismissablePopover(open, close);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { floatingStyle, placement } = usePluginPopoverPosition(
+    open,
+    triggerRef,
+    popoverRef,
+  );
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  return (
+    <div ref={ref} className="plugin-renderer__settings-wrap">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="plugin-renderer__icon-button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <Settings2 />
+      </button>
+      {open ? (
+        <div
+          ref={popoverRef}
+          className="plugin-renderer__menu"
+          role="dialog"
+          aria-label={label}
+          data-floating-placement={placement}
+          style={floatingStyle}
+        >
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PluginRow({
+  id,
   icon,
   title,
   description,
   help,
-  enabled,
-  disabled,
-  stateOn,
-  stateOff,
-  onToggle,
-  children,
+  helpLabel,
+  closeLabel,
+  controls,
+  feedback,
+  testId,
 }: {
-  icon: React.ReactNode;
+  id: string;
+  icon: ReactNode;
   title: string;
   description: string;
   help: string;
-  enabled: boolean;
-  disabled: boolean;
-  stateOn: string;
-  stateOff: string;
-  onToggle: (enabled: boolean) => void;
-  children?: React.ReactNode;
+  helpLabel: string;
+  closeLabel: string;
+  controls: ReactNode;
+  feedback?: string | null;
+  testId?: string;
 }) {
   return (
-    <section className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--surface-1))] p-4 shadow-[var(--elevation-1)]">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--state-selected))] text-[hsl(var(--primary))]">
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-[hsl(var(--foreground))]">
-                {title}
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-[hsl(var(--muted-foreground))]">
-                {description}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <FeatureSwitch
-                checked={enabled}
-                disabled={disabled}
-                label={title}
-                onChange={onToggle}
-              />
-              <span className="text-[11px] text-[hsl(var(--muted-foreground))]">
-                {enabled ? stateOn : stateOff}
-              </span>
-            </div>
-          </div>
-          <p className="mt-3 border-t border-[hsl(var(--border))] pt-3 text-xs leading-5 text-[hsl(var(--foreground)/0.72)]">
-            {help}
-          </p>
-          {children}
+    <section className="plugin-renderer__card" data-testid={testId}>
+      <div className="plugin-renderer__main">
+        <div className="plugin-renderer__title-row">
+          <span className="plugin-renderer__icon" aria-hidden="true">
+            {icon}
+          </span>
+          <h2 className="plugin-renderer__title">{title}</h2>
+          <InfoPopover
+            id={`${id}-section-help-popover`}
+            title={title}
+            help={help}
+            helpLabel={helpLabel}
+            closeLabel={closeLabel}
+          />
         </div>
+        <p className="plugin-renderer__description">{description}</p>
+        {feedback ? (
+          <p className="plugin-renderer__feedback" role="status">
+            {feedback}
+          </p>
+        ) : null}
       </div>
+      <div className="plugin-renderer__controls">{controls}</div>
     </section>
   );
 }
 
-export default function YoutubePage({
-  messages,
-}: {
-  messages: AppMessages;
-}) {
+function PluginDivider() {
+  return <div className="plugin-renderer__divider" aria-hidden="true" />;
+}
+
+export default function YoutubePage({ messages, openAppConnection = false }: { messages: AppMessages; openAppConnection?: boolean }) {
   const [preferences, setPreferences] = useState<YoutubeFeaturePreferences>(
     getDefaultYoutubeFeaturePreferences,
   );
@@ -125,25 +345,17 @@ export default function YoutubePage({
 
   useEffect(() => {
     let cancelled = false;
-
     void loadYoutubeFeaturePreferences()
       .then((next) => {
-        if (!cancelled) {
-          setPreferences(next);
-        }
+        if (!cancelled) setPreferences(next);
       })
+      .catch(() => { if (!cancelled) setSaveError(true); })
       .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       });
-
     const unsubscribe = subscribeYoutubeFeaturePreferences((next) => {
-      if (!cancelled) {
-        setPreferences(next);
-      }
+      if (!cancelled) setPreferences(next);
     });
-
     return () => {
       cancelled = true;
       unsubscribe();
@@ -155,124 +367,154 @@ export default function YoutubePage({
   ) => {
     setSaveError(false);
     setSaving(true);
-    setPreferences((current) => ({
-      ...current,
-      ...patch,
-    }));
-
+    setPreferences((current) => ({ ...current, ...patch }));
     try {
       const saved = await saveYoutubeFeaturePreferences(patch);
       setPreferences(saved);
     } catch {
       setSaveError(true);
-      setPreferences(await loadYoutubeFeaturePreferences());
+      await loadYoutubeFeaturePreferences().then(setPreferences).catch(() => {});
     } finally {
       setSaving(false);
     }
   };
 
-  const setOverlayMode = (mode: YoutubeWatchedOverlayMode) => {
-    void updatePreferences({
-      watchedOverlayMode: mode,
-    });
-  };
+  const pluginCheckbox = (
+    checked: boolean,
+    label: string,
+    onChange: (checked: boolean) => void,
+  ) => (
+    <FeatureCheckbox
+      checked={checked}
+      disabled={saving}
+      label={label}
+      stateOn={messages.youtube.stateOn}
+      stateOff={messages.youtube.stateOff}
+      onChange={onChange}
+    />
+  );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-5" data-testid="youtube-page">
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold text-[hsl(var(--foreground))]">
-          {messages.youtube.title}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[hsl(var(--muted-foreground))]">
-          {messages.youtube.description}
-        </p>
-      </div>
-
+    <div
+      className="plugin-renderer plugin-renderer--youtube"
+      data-testid="youtube-page"
+    >
       {loading ? (
-        <p
-          className="text-sm text-[hsl(var(--muted-foreground))]"
-          role="status"
-        >
+        <p className="plugin-renderer__loading" role="status">
           {messages.youtube.loading}
         </p>
       ) : (
-        <div className="space-y-3">
-          <FeatureCard
-            icon={<FolderOpen className="size-[18px]" />}
-            title={messages.youtube.folder.title}
-            description={messages.youtube.folder.description}
-            help={messages.youtube.folder.help}
-            enabled={preferences.folderEnabled}
-            disabled={saving}
-            stateOn={messages.youtube.stateOn}
-            stateOff={messages.youtube.stateOff}
-            onToggle={(folderEnabled) => {
-              void updatePreferences({ folderEnabled });
-            }}
+        <div className="plugin-renderer__page">
+          <PluginRow
+            id="youtube-registration"
+            icon={<BookmarkPlus />}
+            title={messages.youtube.registration.title}
+            description={messages.youtube.registration.description}
+            help={messages.youtube.registration.help}
+            helpLabel={messages.youtube.helpLabel(messages.youtube.registration.title)}
+            closeLabel={messages.youtube.closeHelp}
+            testId="youtube-registration-card"
+            controls={(
+              <>
+                <SettingsPopover label={messages.youtube.settingsLabel} disabled={false} initialOpen={openAppConnection}>
+                  <YoutubeRegistrationSettings messages={messages} preferences={preferences}
+                    saving={saving} onChange={updatePreferences} />
+                </SettingsPopover>
+                {pluginCheckbox(
+                  preferences.registrationEnabled,
+                  messages.youtube.registration.title,
+                  (registrationEnabled) => void updatePreferences({ registrationEnabled }),
+                )}
+              </>
+            )}
           />
+          <PluginDivider />
 
-          <FeatureCard
-            icon={<MonitorCheck className="size-[18px]" />}
-            title={messages.youtube.watched.title}
-            description={messages.youtube.watched.description}
-            help={messages.youtube.watched.help}
-            enabled={preferences.watchedEnabled}
-            disabled={saving}
-            stateOn={messages.youtube.stateOn}
-            stateOff={messages.youtube.stateOff}
-            onToggle={(watchedEnabled) => {
-              void updatePreferences({ watchedEnabled });
-            }}
-          >
-            <fieldset
-              className="mt-3 border-t border-[hsl(var(--border))] pt-3"
-              disabled={saving || !preferences.watchedEnabled}
-            >
-              <legend className="text-xs font-semibold text-[hsl(var(--foreground))]">
-                {messages.youtube.watched.overlayTitle}
-              </legend>
-              <p className="mt-1 text-xs leading-5 text-[hsl(var(--muted-foreground))]">
-                {messages.youtube.watched.overlayDescription}
-              </p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                {([
-                  ["none", messages.youtube.watched.overlayNone],
-                  ["dim", messages.youtube.watched.overlayDim],
-                  ["full", messages.youtube.watched.overlayFull],
-                ] as const).map(([value, label]) => (
-                  <label
-                    key={value}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs",
-                      preferences.watchedOverlayMode === value
-                        ? "border-[hsl(var(--primary))] bg-[hsl(var(--state-selected))] text-[hsl(var(--foreground))]"
-                        : "border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]",
-                      "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[hsl(var(--ring)/0.42)]",
-                      "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="youtube-watched-overlay"
-                      value={value}
-                      checked={preferences.watchedOverlayMode === value}
-                      className="accent-[hsl(var(--primary))]"
-                      onChange={() => setOverlayMode(value)}
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </FeatureCard>
+          <PluginRow
+            id="youtube-transcript"
+            icon={<FileText />}
+            title={messages.youtube.transcript.title}
+            description={messages.youtube.transcript.description}
+            help={messages.youtube.transcript.help}
+            helpLabel={messages.youtube.helpLabel(messages.youtube.transcript.title)}
+            closeLabel={messages.youtube.closeHelp}
+            testId="youtube-transcript-card"
+            controls={(
+              <>
+                {pluginCheckbox(
+                  preferences.transcriptEnabled,
+                  messages.youtube.transcript.title,
+                  (transcriptEnabled) => void updatePreferences({
+                    transcriptEnabled,
+                  }),
+                )}
+              </>
+            )}
+          />
+          <PluginDivider />
+
+          <PluginRow
+            id="youtube-screenshot"
+            icon={<Camera />}
+            title={messages.youtube.screenshot.title}
+            description={messages.youtube.screenshot.description}
+            help={messages.youtube.screenshot.help}
+            helpLabel={messages.youtube.helpLabel(messages.youtube.screenshot.title)}
+            closeLabel={messages.youtube.closeHelp}
+            controls={pluginCheckbox(
+              preferences.screenshotEnabled,
+              messages.youtube.screenshot.title,
+              (screenshotEnabled) => void updatePreferences({ screenshotEnabled }),
+            )}
+          />
+          <PluginDivider />
+
+          <PluginRow
+            id="youtube-shorts-to-watch"
+            icon={<TvMinimalPlay />}
+            title={messages.youtube.shortsToWatch.title}
+            description={messages.youtube.shortsToWatch.description}
+            help={messages.youtube.shortsToWatch.help}
+            helpLabel={messages.youtube.helpLabel(messages.youtube.shortsToWatch.title)}
+            closeLabel={messages.youtube.closeHelp}
+            controls={pluginCheckbox(
+              preferences.shortsToWatchEnabled,
+              messages.youtube.shortsToWatch.title,
+              (shortsToWatchEnabled) => void updatePreferences({ shortsToWatchEnabled }),
+            )}
+          />
+          <PluginDivider />
+
+          <PluginRow
+            id="youtube-clean"
+            icon={<BrushCleaning />}
+            title={messages.youtube.clean.title}
+            description={messages.youtube.clean.description}
+            help={messages.youtube.clean.help}
+            helpLabel={messages.youtube.helpLabel(messages.youtube.clean.title)}
+            closeLabel={messages.youtube.closeHelp}
+            controls={(
+              <>
+                <SettingsPopover
+                  label={messages.youtube.settingsLabel}
+                  disabled={false}
+                >
+                  <YoutubeCleanSettings messages={messages} preferences={preferences}
+                    saving={saving} onChange={updatePreferences} />
+                </SettingsPopover>
+                {pluginCheckbox(
+                  preferences.cleanEnabled,
+                  messages.youtube.clean.title,
+                  (cleanEnabled) => void updatePreferences({ cleanEnabled }),
+                )}
+              </>
+            )}
+          />
         </div>
       )}
 
       {saveError ? (
-        <p
-          className="mt-3 text-xs text-[hsl(var(--destructive,#dc2626))]"
-          role="alert"
-        >
+        <p className="plugin-renderer__error" role="alert">
           {messages.youtube.saveError}
         </p>
       ) : null}

@@ -241,7 +241,7 @@ function buildThirdPartyNotices(packages) {
   });
 
   return [
-    "Iruda Extension",
+    "Markori",
     "Third-Party Notices",
     "",
     "This file is generated from package-lock.json and the license files shipped",

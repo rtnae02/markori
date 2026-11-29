@@ -1,5 +1,3 @@
-import { getExtensionAssetUrl } from "@/lib/extension";
-
 export type ThirdPartyLicenseNotice = {
   packageName: string;
   version: string;
@@ -39,7 +37,7 @@ function isLicenseNotice(value: unknown): value is ThirdPartyLicenseNotice {
 export async function loadThirdPartyLicenses(
   signal?: AbortSignal,
 ): Promise<ThirdPartyLicensePayload> {
-  const response = await fetch(getExtensionAssetUrl("licenses.json"), { signal });
+  const response = await fetch(new URL("licenses.json", window.location.href), { signal });
 
   if (!response.ok) {
     throw new Error(`Unable to load license notices (${response.status})`);

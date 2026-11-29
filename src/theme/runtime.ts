@@ -1,8 +1,7 @@
 import { buildDesignThemeCssVariables } from "./design-tokens.ts";
-import type { ThemeAppearance, ThemeMode } from "@/theme/types";
+import type { ThemeMode } from "@/theme/types";
 
 let activeRequestedMode: ThemeMode = "system";
-let activeAppearance: ThemeAppearance | null = null;
 let systemThemeCleanup: (() => void) | null = null;
 
 function resolveSystemMode() {
@@ -26,17 +25,13 @@ function clearSystemThemeListener() {
   systemThemeCleanup = null;
 }
 
-export function buildThemeCssVariables(
-  mode: ThemeMode,
-  appearance: ThemeAppearance,
-): Record<string, string> {
-  void appearance;
+export function buildThemeCssVariables(mode: ThemeMode): Record<string, string> {
   return buildDesignThemeCssVariables(resolveRequestedMode(mode));
 }
 
-function applyResolvedTheme(mode: ThemeMode, appearance: ThemeAppearance) {
+function applyResolvedTheme(mode: ThemeMode) {
   const root = document.documentElement;
-  const variables = buildThemeCssVariables(mode, appearance);
+  const variables = buildThemeCssVariables(mode);
   const resolvedMode = resolveRequestedMode(mode);
 
   for (const [name, value] of Object.entries(variables)) {
@@ -51,12 +46,11 @@ function applyResolvedTheme(mode: ThemeMode, appearance: ThemeAppearance) {
   root.classList.toggle("dark", resolvedMode === "dark");
 }
 
-export function applyThemeAppearance(mode: ThemeMode, appearance: ThemeAppearance) {
+export function applyThemeMode(mode: ThemeMode) {
   activeRequestedMode = mode;
-  activeAppearance = appearance;
 
   clearSystemThemeListener();
-  applyResolvedTheme(mode, appearance);
+  applyResolvedTheme(mode);
 
   if (
     mode === "system"
@@ -65,9 +59,7 @@ export function applyThemeAppearance(mode: ThemeMode, appearance: ThemeAppearanc
   ) {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = () => {
-      if (activeAppearance) {
-        applyResolvedTheme(activeRequestedMode, activeAppearance);
-      }
+      applyResolvedTheme(activeRequestedMode);
     };
 
     if (typeof mediaQuery.addEventListener === "function") {

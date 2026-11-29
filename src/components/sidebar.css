@@ -67,6 +67,12 @@
   box-shadow: inset 0 0 0 2px color-mix(in srgb, hsl(var(--ring)) 42%, transparent);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .side-rail-btn {
+    transition: none;
+  }
+}
+
 .side-rail-btn svg {
   width: 16px;
   height: 16px;

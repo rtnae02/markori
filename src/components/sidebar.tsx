@@ -1,7 +1,6 @@
 import { House, Settings, Youtube } from "lucide-react";
 import type { ComponentType } from "react";
 import type { AppMessages } from "@/i18n/messages";
-import { openExtensionOptionsPage } from "@/lib/extension";
 import { cn } from "@/lib/cn";
 import "./sidebar.css";
 
@@ -13,6 +12,9 @@ type RailButtonProps = {
   selected?: boolean;
   showTooltip: boolean;
   onClick: () => void;
+  popup?: "dialog";
+  expanded?: boolean;
+  controls?: string;
 };
 
 function RailButton({
@@ -21,6 +23,9 @@ function RailButton({
   selected = false,
   showTooltip,
   onClick,
+  popup,
+  expanded,
+  controls,
 }: RailButtonProps) {
   return (
     <div className="group/tooltip relative">
@@ -28,6 +33,9 @@ function RailButton({
         type="button"
         aria-label={label}
         aria-current={selected ? "page" : undefined}
+        aria-haspopup={popup}
+        aria-expanded={popup ? expanded : undefined}
+        aria-controls={popup ? controls : undefined}
         className={cn("side-rail-btn", selected && "is-active")}
         onClick={onClick}
       >
@@ -50,11 +58,13 @@ export function Sidebar({
   selectedMenu,
   showTooltips,
   onSelectMenu,
+  onOpenSettings,
 }: {
   messages: AppMessages;
   selectedMenu: SidebarSelectableMenuId;
   showTooltips: boolean;
   onSelectMenu: (menuId: SidebarSelectableMenuId) => void;
+  onOpenSettings: () => void;
 }) {
   return (
     <aside className="side-rail" data-testid="sidepanel-sidebar">
@@ -82,7 +92,7 @@ export function Sidebar({
             icon={Settings}
             label={messages.sidebar.labels.settings}
             showTooltip={showTooltips}
-            onClick={openExtensionOptionsPage}
+            onClick={onOpenSettings}
           />
         </div>
       </div>

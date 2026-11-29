@@ -25,9 +25,10 @@ const ALLOWED_RELEASE_ROOT_ENTRIES = new Set([
   "content-scripts",
   "icons",
   "licenses.json",
+  "licenses.html",
   "manifest.json",
-  "options.html",
-  "sidepanel.html",
+  "note-folders.html",
+  "popup.html",
   "THIRD_PARTY_NOTICES.txt",
 ]);
 const FORBIDDEN_RELEASE_ENTRY = /(?:^|\/)(?:\.DS_Store|Thumbs\.db|\.env(?:\.[^/]*)?|[^/]+\.(?:map|log|pem|key|p12|pfx|crx|zip|ts|tsx))$/i;
@@ -200,7 +201,6 @@ function validateManifestReferences(manifest, entries) {
 
   add(manifest.background?.service_worker);
   add(manifest.options_page);
-  add(manifest.side_panel?.default_path);
   add(manifest.action?.default_popup);
   Object.values(manifest.icons ?? {}).forEach(add);
   Object.values(manifest.action?.default_icon ?? {}).forEach(add);
@@ -233,8 +233,9 @@ function validateManifestReferences(manifest, entries) {
   }
 
   for (const htmlPath of [
+    "licenses.html",
+    "note-folders.html",
     manifest.options_page,
-    manifest.side_panel?.default_path,
     manifest.action?.default_popup,
     ...Object.values(manifest.chrome_url_overrides ?? {}),
   ]) {
@@ -364,6 +365,8 @@ export async function packageWebStore({
 
   const manifestEntry = entries.find((entry) => entry.archivePath === "manifest.json");
   const manifest = JSON.parse(manifestEntry.data.toString("utf8"));
+  delete manifest.key;
+  manifestEntry.data = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   const packageJson = JSON.parse(await readFile(path.join(rootDir, "package.json"), "utf8"));
   if (!manifest.version || manifest.version !== packageJson.version) {
     throw new Error(
@@ -406,6 +409,7 @@ export async function packageWebStore({
     files: archiveEntries,
     sha256: createHash("sha256").update(archive).digest("hex"),
     bytes: archive.length,
+    manifest,
   };
 }
 
