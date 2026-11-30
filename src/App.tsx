@@ -5,7 +5,7 @@ import { ExtensionSettings } from "./extension-settings";
 import { SettingsPopover } from "@/components/settings-popover";
 import { NoteFolderStatus } from "@/components/note-folder-status";
 import { OverlayScrollArea } from "@/components/overlay-scroll-area";
-import { IRUDA_COFFEE_URL, IRUDA_WEBSITE_URL } from "@/lib/support-links";
+import { DESKTOP_APP_URL, IRUDA_COFFEE_URL } from "@/lib/support-links";
 import {
   getDefaultYoutubeFeaturePreferences,
   loadYoutubeFeaturePreferences,
@@ -174,7 +174,7 @@ export default function App({ initialOptions }: { initialOptions: ExtensionOptio
             <span>{messages.popup.supportTitle}</span>
             <ExternalLink aria-hidden="true" size={12} />
           </a>
-          <a className="youtube-popup__footer-link" href={IRUDA_WEBSITE_URL} target="_blank" rel="noopener noreferrer">
+          <a className="youtube-popup__footer-link" href={DESKTOP_APP_URL} target="_blank" rel="noopener noreferrer">
             <Download aria-hidden="true" size={16} />
             <span>{messages.popup.desktopDownload}</span>
             <ExternalLink aria-hidden="true" size={12} />

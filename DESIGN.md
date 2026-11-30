@@ -106,7 +106,7 @@ Tailwind utility는 `src`와 `popup.html`에서만 생성한다. 자동 reposito
 - YouTube 썸네일에는 자막 작업 버튼·자막 이력 배지·추출 오버레이를 표시하지 않는다. 상세 자막 panel과 Shorts의 자막 버튼은 유지하며 설정 메뉴의 자막 배지·오버레이 설정은 제거한다.
 - 각 row는 icon, label·description, on/off 상태를 표시한다. native checkbox의 `role="switch"`와 label 클릭·Space 키를 지원한다.
 - 로딩·저장 중에는 중복 입력을 막는다. 저장 실패는 켜짐으로 표시하지 않고 alert를 제공한다. 로드 실패에는 재시도 버튼을 제공한다.
-- Footer는 왼쪽 후원 링크와 오른쪽 `데스크톱 앱 다운받기` 링크를 한 줄로 배치한다. 각 링크는 16px 커피·다운로드 icon, label과 외부 링크 icon으로 구성하며 키보드 focus 표시를 제공한다. 후원은 GitHub Sponsors(`https://github.com/sponsors/rtnae02`), 앱 다운로드는 `https://iruda.app/`을 새 탭에서 연다. URL은 `src/lib/support-links.ts`를 통해 설정 메뉴와 공유한다. 평상시 적용 완료 안내는 표시하지 않고 로딩·저장 중·오류 상태만 필요할 때 표시하며 후원 설명은 tooltip으로 제공한다.
+- Footer는 왼쪽 후원 링크와 오른쪽 `데스크톱 앱 다운받기` 링크를 한 줄로 배치한다. 각 링크는 16px 커피·다운로드 icon, label과 외부 링크 icon으로 구성하며 키보드 focus 표시를 제공한다. 후원은 GitHub Sponsors(`https://github.com/sponsors/rtnae02`), 앱 다운로드는 유튜브_노트 저장소 `https://github.com/rtnae02/youtube_note`을 새 탭에서 연다(설정 메뉴의 웹사이트 링크는 `https://iruda.app/` 유지). URL은 `src/lib/support-links.ts`를 통해 설정 메뉴와 공유한다. 평상시 적용 완료 안내는 표시하지 않고 로딩·저장 중·오류 상태만 필요할 때 표시하며 후원 설명은 tooltip으로 제공한다.
 - 팝업을 닫아도 Chrome storage와 content runtime은 유지된다. 저장된 theme와 language를 설정 메뉴과 공유한다.
 - 노트 북마크 행에는 스위치와 분리한 28px 세부 설정 버튼을 둔다. 팝업 행의 설정 버튼은 테두리 없이 표시하고 hover·키보드 focus 표시는 유지한다. 기능이 꺼져 있어도 설정할 수 있으며 버튼 클릭은 스위치를 변경하지 않는다.
 - YouTube Clean 행에도 같은 크기의 세부 설정 버튼을 둔다. Popup과 설정 메뉴은 `src/plugins/youtube/clean-settings.tsx`를 공유해 Shorts·댓글·홈 피드·추천 영상 숨김을 설정한다. 기능이 꺼져 있어도 옵션을 저장할 수 있고, Clean을 켜면 적용된다는 안내를 표시한다. 설정을 열거나 저장하는 동작으로 Clean을 자동 활성화하지 않는다.

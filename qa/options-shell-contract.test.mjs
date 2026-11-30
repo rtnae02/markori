@@ -19,6 +19,8 @@ test("shell settings expose display, help, and license surfaces", () => {
   assert.doesNotMatch(source, /activePanel|NavigationButton/);
   assert.match(source, /href=\{IRUDA_WEBSITE_URL\}/);
   assert.match(readFileSync("src/lib/support-links.ts", "utf8"), /https:\/\/iruda\.app\//);
+  assert.match(readFileSync("src/lib/support-links.ts", "utf8"), /DESKTOP_APP_URL = "https:\/\/github\.com\/rtnae02\/youtube_note"/);
+  assert.match(readFileSync("src/App.tsx", "utf8"), /href=\{DESKTOP_APP_URL\}/);
   assert.match(source, /mailto:hello@iruda\.app/);
   assert.match(source, /href=\{IRUDA_COFFEE_URL\}/);
   assert.match(readFileSync("src/lib/support-links.ts", "utf8"), /https:\/\/github\.com\/sponsors\/rtnae02/);
