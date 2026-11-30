@@ -96,7 +96,7 @@ test("YouTube tools run in a signed-out production shell", async () => {
     await page.getByRole("button", { name: "노트 북마크 설정", exact: true }).click();
     const registrationSettingsDialog = page.getByRole("dialog");
     await registrationSettingsDialog.getByRole("heading", { name: "노트에 있는 영상", exact: true }).waitFor();
-    assert.equal(await registrationSettingsDialog.getByRole("link", { name: /노트 폴더 관리/ }).getAttribute("href"), "note-folders.html");
+    await registrationSettingsDialog.getByRole("button", { name: "폴더 연결" }).waitFor();
     assert.equal(await registrationSettingsDialog.getByRole("switch").count(), 0);
     assert.equal(await registrationSettingsDialog.getByRole("radio").count(), 0, "Watch settings are removed");
     assert.equal(await registrationSettingsDialog.evaluate(el => {

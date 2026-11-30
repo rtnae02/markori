@@ -99,7 +99,7 @@ Tailwind utility는 `src`와 `popup.html`에서만 생성한다. 자동 reposito
 
 - Chrome action의 기본 surface는 `popup.html`이다. Side Panel·Side Rail·Home 탐색을 표시하지 않는다.
 - 폭은 360px, 선호 높이는 580px다. 브라우저의 실제 가용 높이에 맞춰 본문을 스크롤한다. 확대·긴 오류 안내나 세부 설정 내용이 길어져도 header와 footer는 유지한다.
-- Header는 `Iruda` title, 노트 폴더 상태 링크와 32px 설정 버튼을 제공한다. 상태 링크는 8px 점과 opacity 0.6의 11px 라벨이다. 폴더가 없으면 `--muted-foreground` 점과 `노트 폴더 연결`, 모든 폴더를 읽을 수 있으면 `--status-ready` 점과 `노트 영상 N개`, 다시 허용이 필요하거나 찾을 수 없는 폴더가 있으면 `--status-pending` 점과 `노트 폴더 확인 필요`를 표시한다. 어느 상태든 `note-folders.html`을 새 탭으로 열며 hover·키보드 focus 표시를 제공한다. 팝업은 폴더 picker나 권한 요청을 열지 않는다(열면 팝업이 닫힌다).
+- Header는 `Iruda` title, 노트 폴더 상태 링크와 32px 설정 버튼을 제공한다. 상태 링크는 8px 점과 opacity 0.6의 11px 라벨이다. 폴더가 없으면 `--muted-foreground` 점과 `노트 폴더 연결`, 모든 폴더를 읽을 수 있으면 `--status-ready` 점과 `노트 영상 N개`, 다시 허용이 필요하거나 찾을 수 없는 폴더가 있으면 `--status-pending` 점과 `노트 폴더 확인 필요`를 표시한다. 어느 상태든 누르면 Popup의 노트 북마크 설정을 열며 hover·키보드 focus 표시를 제공한다. 그 설정은 노트 폴더 탭과 같은 `NoteSources`(폴더 연결 버튼, 폴더 목록과 연결 해제, 앱 연결)를 보여 준다. 팝업은 폴더 picker나 폴더 권한 요청을 열지 않는다(열면 팝업이 닫힌다). 그래서 `폴더 연결`·`접근 다시 허용`은 `note-folders.html`을 새 탭으로 연다.
 - 본문에는 `영상 선택` action과 노트 북마크·Transcript·Screenshot·Shorts To Watch·Clean의 다섯 스위치를 둔다. 내용이 길면 기존 본문 스크롤 안에서 접근하고 footer는 고정한다.
 - 노트 북마크는 기본 꺼짐이다. 켜면 노트에 있는 영상의 썸네일에 북마크를 표시하고, 끄면 즉시 제거한다. 연결한 폴더와 읽은 목록은 유지한다. 노트 폴더를 연결하면 켜진다.
 - Transcript 설정은 복사·Markdown 저장·Shorts에 동일하게 적용되며 설정 창에 적용 범위를 안내한다. 상단 프롬프트는 YAML 메타데이터 다음, 자막 본문 앞에 위치한다.

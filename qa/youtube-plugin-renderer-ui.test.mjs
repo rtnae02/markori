@@ -46,7 +46,7 @@ test("compact rows keep help, detailed settings, and current capabilities", () =
   assert.doesNotMatch(registrationSettings, /watchedOverlayMode/);
   assert.doesNotMatch(registrationSettings, /watchedDefaultState/);
   assert.doesNotMatch(source, /id="youtube-watched"|watchedEnabled/);
-  assert.match(registrationSettings, /note-folders\.html/);
+  assert.match(registrationSettings, /<NoteSources [^>]*inPopup/);
   assert.doesNotMatch(registrationSettings, /notedAutoSyncEnabled/);
   assert.match(source, /<YoutubeCleanSettings/);
   assert.match(readFileSync("src/App.tsx", "utf8"), /<YoutubeCleanSettings/);

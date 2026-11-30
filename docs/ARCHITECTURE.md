@@ -34,7 +34,7 @@ Markdown 노트 폴더(Obsidian 보관함, 이루다 노트 앱 보관함)의 Yo
 
 Toolbar Popup은 하나의 React root다. 기능별 설정과 셸 설정은 같은 root의 버튼에 정렬한 non-modal popover로 표시하고 `ExtensionOptions`, theme runtime, UI language, Pretendard font와 전역 CSS 계약을 공유한다. `options.html`과 별도 Options entry는 제거했다.
 
-이전 Home·Side Rail component는 현재 entry에 mount하지 않는다. 팝업은 로그인이나 권한 요청을 시작하지 않는다. 열릴 때 연결한 노트 폴더를 한 번 다시 읽고 상단에 상태를 표시하며, 폴더 연결·재허용은 `note-folders.html` 탭으로 보낸다.
+이전 Home·Side Rail component는 현재 entry에 mount하지 않는다. 팝업은 로그인이나 권한 요청을 시작하지 않는다. 열릴 때 연결한 노트 폴더를 한 번 다시 읽고 상단에 상태를 표시한다. 노트 북마크 설정에서 폴더 목록·연결 해제·앱 연결을 하고, 폴더 연결·재허용만 `note-folders.html` 탭으로 보낸다.
 
 ## 3. Module owner
 
@@ -186,7 +186,7 @@ Page의 subscription이 변경된 옵션을 수신한다.
 
 아래 다섯 기능은 로그인 없이 동작한다. 확장에 Account 상태는 없다. 자막 복사·Markdown 저장 역시 계정이 필요 없다.
 
-1. Toolbar Popup의 `src/App.tsx`는 기존 설정 owner를 읽고 다섯 기능을 켜고 끈다. 노트 북마크 세부 설정은 `src/plugins/youtube/registration-settings.tsx`가 소유하며 노트에 있는 영상 수·연결 폴더·`노트 폴더 관리` 링크와 오버레이 선택을 보여 준다. 저장은 기존 preference patch 경로를 사용한다. 상단 노트 폴더 상태는 `src/components/note-folder-status.tsx`가 소유한다. 팝업을 닫아도 content runtime과 저장 값은 유지된다.
+1. Toolbar Popup의 `src/App.tsx`는 기존 설정 owner를 읽고 다섯 기능을 켜고 끈다. 노트 북마크 세부 설정은 `src/plugins/youtube/registration-settings.tsx`가 소유하며 노트에 있는 영상 수, 노트 폴더 탭과 같은 `src/components/note-sources.tsx`(폴더 목록·연결 해제·앱 연결, 폴더 연결은 탭을 엶)와 오버레이 선택을 보여 준다. 저장은 기존 preference patch 경로를 사용한다. 상단 노트 폴더 상태는 `src/components/note-folder-status.tsx`가 소유한다. 팝업을 닫아도 content runtime과 저장 값은 유지된다.
 2. `src/plugins/youtube/preferences.ts`는 다섯 기능 toggle, 노트 북마크의 썸네일 overlay mode, Clean 세부 옵션을 소유한다. `registrationOverlayMode`는 `yt_iruda_registration_overlay_mode`에 `none | dim | black`으로 저장하며 기본값은 `black`이다. `runtime/registration.ts`가 노트 index와 이 설정을 구독해 노트에 있는 영상의 썸네일·미리보기 영상 영역에만 검정 오버레이를 표시한다. 끄면 DOM을 정리하고 설정과 index를 보존한다.
    명시적 patch에 포함된 key만 정규화해 저장하며 Transcript toggle을 바꿀 때만 호환 mirror도 함께 쓴다. 완료 후 Chrome 값을 다시 읽어 다른 surface의 변경을 반환값에 반영한다. Chrome API 없는 개발 환경은 최신 local mirror에 patch를 병합한다.
    Transcript 출력 설정은 이 adapter의 읽기·쓰기·구독 범위에서 제외한다. 다섯 toggle 기능과 Clean 세부 옵션의 기본값은 꺼짐이다.
@@ -198,7 +198,7 @@ Page의 subscription이 변경된 옵션을 수신한다.
 6. `yt_transcript_enabled`는 watch·Shorts Transcript UI를 mount한다. 과거 `yt_transcript_actions_enabled`는 활성화 상태를 흡수하는 호환 mirror이며, 썸네일 버튼은 어떤 값에서도 생성하지 않는다.
 7. 썸네일 자막 작업 버튼·tooltip·추출 배지·overlay와 설정 메뉴의 배지 표시 설정은 제거됐다. 복사 성공 시 배지 이력을 새로 기록하지 않으며 content runtime은 과거 이력·표시 설정을 읽거나 갱신하지 않는다. `transcript-bridge.ts`는 Shorts의 export와 출력 설정 동기화만 유지한다.
 8. Service Worker 시작 시 `youtube-transcript-history-cleanup.ts`가 미완료 정리를 실행한다. 삭제 대상은 `yt_transcript_extracted_ids`, `yt_transcript_badge_actions_v1`, 정확한 11자리 영상 ID를 가진 `yt_transcript_shorts_copied_v1:<videoId>`뿐이다. 삭제가 성공한 뒤 `iruda_youtube_transcript_history_cleanup_v1`을 기록해 반복 실행을 막고, 실패하면 다음 worker 시작 시 재시도한다. 기능 toggle·로그인과 무관하게 실행하며 노트 index, 수동 시청 기록, 자막 출력·기능·표시 설정과 나머지 저장값은 보존한다.
-9. 팝업 상단 상태는 발행한 노트 index로 판단한다. 폴더가 없으면 `노트 폴더 연결`, 모든 폴더를 읽을 수 있으면 초록 점과 `노트 영상 N개`, 다시 허용이 필요하거나 찾을 수 없는 폴더가 있으면 주황 점과 `노트 폴더 확인 필요`를 표시하며 어느 상태든 `note-folders.html`을 새 탭으로 연다.
+9. 팝업 상단 상태는 발행한 노트 index로 판단한다. 폴더가 없으면 `노트 폴더 연결`, 모든 폴더를 읽을 수 있으면 초록 점과 `노트 영상 N개`, 다시 허용이 필요하거나 찾을 수 없는 폴더가 있으면 주황 점과 `노트 폴더 확인 필요`를 표시하며 어느 상태든 누르면 노트 북마크 설정을 연다.
 
 ### 5.6.1 제거된 로그인과 로컬 session 정리
 

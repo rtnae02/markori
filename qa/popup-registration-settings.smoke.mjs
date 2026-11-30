@@ -32,9 +32,12 @@ test("popup note bookmark settings show the note index, share overlay state and 
     assert.equal(await dialog.getByRole("radio").count(), 0, "retired Watch controls stay removed");
     assert.equal(await dialog.getByRole("switch").count(), 0, "the index needs no sync switch");
     await dialog.getByText("1개", { exact: true }).waitFor();
-    await dialog.getByRole("status").getByText("vault", { exact: true }).waitFor();
-    const manage = dialog.getByRole("link", { name: "노트 폴더 관리" });
-    assert.deepEqual(await manage.evaluate(el => [el.getAttribute("href"), el.target]), ["note-folders.html", "_blank"]);
+    // Folders and the app connection sit in the popup; only the folder picker opens the tab.
+    await dialog.locator('[data-note-folder="vault"]').getByText("vault", { exact: true }).waitFor();
+    await dialog.locator('[data-note-app="none"]').getByRole("button", { name: "앱 연결" }).waitFor();
+    const [folderTab] = await Promise.all([context.waitForEvent("page"), dialog.getByRole("button", { name: "폴더 연결" }).click()]);
+    await folderTab.waitForURL(`${origin}/note-folders.html`);
+    await folderTab.close();
     const overlay = dialog.getByRole("combobox", { name: "썸네일 오버레이", exact: true });
     assert.equal(await overlay.inputValue(), "black");
     await overlay.selectOption("dim");
@@ -92,9 +95,12 @@ test("popup note bookmark settings show the note index, share overlay state and 
     await dialog.getByText("2개", { exact: true }).waitFor();
     await notes.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("vault", { recursive: true }));
     await popup.reload();
-    await popup.locator('.youtube-popup__notes[data-state="attention"]').getByText("노트 폴더 확인 필요", { exact: true }).waitFor();
-    await trigger.click();
-    await dialog.getByRole("status").getByText("vault — 노트 폴더 확인 필요", { exact: true }).waitFor();
+    const status = popup.locator('.youtube-popup__notes[data-state="attention"]');
+    await status.getByText("노트 폴더 확인 필요", { exact: true }).waitFor();
+    // The header status opens the same settings instead of a separate page.
+    await status.click();
+    await dialog.getByRole("status").getByText("노트 폴더 확인 필요", { exact: true }).waitFor();
+    await dialog.locator('[data-note-folder="vault"]').getByText("폴더를 찾을 수 없습니다", { exact: false }).waitFor();
     await dialog.getByText("2개", { exact: true }).waitFor();
 
     await mkdir("output/popup-settings", { recursive: true });
@@ -114,7 +120,8 @@ test("popup note bookmark settings show the note index, share overlay state and 
       await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
       const last = await dialog.locator(".registration-settings__row").last().boundingBox();
       const bodyBox = await body.boundingBox();
-      assert.ok(last.y + last.height <= bodyBox.y + bodyBox.height, "all settings can scroll into the modal body");
+      // One pixel for subpixel text heights: the row and the scroll body end together.
+      assert.ok(last.y + last.height <= bodyBox.y + bodyBox.height + 1, `all settings can scroll into the modal body (${lang}-${themeMode}: ${last.y + last.height} > ${bodyBox.y + bodyBox.height})`);
       await popup.screenshot({ path: `output/popup-settings/${lang}-${themeMode}-bottom.png` });
       await options.getByRole("dialog").screenshot({ path: `output/popup-settings/options-${lang}-${themeMode}.png` });
     }

@@ -14,8 +14,8 @@ export function useNoteIndex() {
   return index;
 }
 
-/** Popup header: note-folder state, linking to the page that connects and manages folders. */
-export function NoteFolderStatus({ messages }: { messages: AppMessages }) {
+/** Popup header: note-folder state, opening the popup's note bookmark settings that list the folders. */
+export function NoteFolderStatus({ messages, onOpen }: { messages: AppMessages; onOpen: () => void }) {
   const index = useNoteIndex();
   // Opening the popup re-reads the folders, so notes edited since the last refresh show up.
   useEffect(() => { void refreshNoteFolders().catch(() => undefined); }, []);
@@ -23,8 +23,7 @@ export function NoteFolderStatus({ messages }: { messages: AppMessages }) {
   const state = !folders.length && !index?.app ? "none" : folders.some(folder => folder.access !== "granted") ? "attention" : "ready";
   const label = state === "none" ? messages.notes.statusNone
     : state === "attention" ? messages.notes.statusAttention : messages.notes.statusReady(index?.videoIds.length ?? 0);
-  return <a className="youtube-popup__notes" data-state={state} href="note-folders.html" target="_blank" rel="noopener"
-    title={messages.notes.manage}>
+  return <button type="button" className="youtube-popup__notes" data-state={state} title={messages.notes.manage} onClick={onOpen}>
     <span role="status">{label}</span>
-  </a>;
+  </button>;
 }

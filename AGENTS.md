@@ -22,13 +22,13 @@ YouTube 기능 runtime이다. 이
 
 - 현재 제품은 재사용 가능한 Extension Shell, 노트 북마크·Shorts To Watch·Clean·Screenshot·Transcript를
   포함한다. 과거 데스크톱 앱 연동의 등록 버튼·앱 연결 점·저장 영상 메뉴는 제거했으며 복원하지 않는다.
-- 유튜브_노트 앱 연결은 선택 기능이다. `note-folders.html`의 `앱 연결`이 선택 권한 `nativeMessaging`을 요청하고, 허용되면 Native Host `com.iruda.youtube_note`에 `getYoutubeNotedIndex`로 앱의 영상 ID를 받아 노트 index에 합친다. 마지막 응답은 Chrome storage `yt_iruda_app_index_v1`에 두어 앱이 꺼져 있어도 북마크를 유지한다. `노트에 저장`은 앱이 응답하면 `registerYoutubeVideo`로 앱에 등록하고, 응답하지 않으면 연결한 폴더에 쓴다. 앱 열기·삭제 같은 다른 Native Host 요청은 보내지 않는다.
+- 유튜브_노트 앱 연결은 선택 기능이다. Popup 노트 북마크 설정(또는 `note-folders.html`)의 `앱 연결`이 선택 권한 `nativeMessaging`을 요청하고, 허용되면 Native Host `com.iruda.youtube_note`에 `getYoutubeNotedIndex`로 앱의 영상 ID를 받아 노트 index에 합친다. 마지막 응답은 Chrome storage `yt_iruda_app_index_v1`에 두어 앱이 꺼져 있어도 북마크를 유지한다. `노트에 저장`은 앱이 응답하면 `registerYoutubeVideo`로 앱에 등록하고, 응답하지 않으면 연결한 폴더에 쓴다. 앱 열기·삭제 같은 다른 Native Host 요청은 보내지 않는다.
 - 제품 surface는 다섯 YouTube 기능의 on/off를 제공하는 Toolbar Popup과 그 안의 Settings Menu, 노트 폴더를 연결하는 `note-folders.html` 탭이다. Side Panel·Side Rail·Home은 현재 진입점에서 사용하지 않는다.
 - 노트 북마크는 사용자가 연결한 노트 폴더(Obsidian 보관함 같은 Markdown 폴더)의 `.md` 파일에서 YouTube 영상 URL을 찾아 그 영상의 썸네일에 북마크를 표시한다. YouTube 영상 페이지의 `노트에 저장` 버튼은 그 영상의 노트를 연결한 폴더에 새로 만든다. Obsidian이나 노트 앱 쪽 설정은 요구하지 않는다. `yt_registration_enabled`로 켜고 끄며 기본값은 꺼짐이고, 폴더를 연결하면 켠다. 끌 때 DOM과 구독·타이머를 정리하고 노트 index는 유지한다.
 - 썸네일 북마크는 표시만 한다. 클릭은 썸네일 링크로 그대로 가며 hover tooltip·메뉴·길게 누르기 진입을 두지 않는다. 노트 저장 진입은 영상 페이지의 `노트에 저장` 버튼 하나다. 썸네일 오버레이는 `yt_iruda_registration_overlay_mode`의 `none | dim | black`을 사용하며 기본값은 `black`이다. 노트 index의 영상에만 적용하고 기능을 끄면 제거한다. YouTube Watch의 시청 상태·썸네일 오버레이·설정은 제거했다. `src/lib/youtube-watched-cleanup.ts`가 Service Worker 시작 시 `yt_watched_enabled`·`ytwl_watched_ids`·`ytwl_default_state`·`ytwl_overlay_mode`만 일회성으로 삭제하며 실패하면 다음 worker 시작에 재시도한다.
 - 노트 폴더는 File System Access API로 읽기·쓰기(`readwrite`) 접근을 한 번에 받아 연결한다. 폴더 handle은 확장 IndexedDB `iruda-note-folders`에, 발행한 index는 Chrome storage `yt_iruda_note_index_v1`(`{ version: 1, videoIds, folders }`)에 둔다. 점(`.`)으로 시작하는 폴더(`.obsidian`·`.trash`·`.git` 등)와 `node_modules`는 읽지 않는다. 과거 데스크톱 연동의 `yt_iruda_noted_index_v1`·`yt_iruda_noted_auto_sync` 값은 읽지 않는다.
 - Popup의 `영상 선택`은 toggle과 독립된 명시적 action이다. URL Selector는 페이지 메모리의 선택 목록으로 URL 복사만 실행한다.
-- Settings Menu는 Toolbar Popup의 설정 버튼 옆에서 YouTube 세부 옵션, theme mode, UI language를 제공한다. 라이선스는 `licenses.html`, 노트 폴더 관리는 `note-folders.html` 새 탭에서 열며 별도 options.html entry는 없다.
+- Settings Menu는 Toolbar Popup의 설정 버튼 옆에서 YouTube 세부 옵션, theme mode, UI language를 제공한다. 라이선스는 `licenses.html`, 별도 options.html entry는 없다. 노트 폴더 목록·연결 해제·앱 연결은 Popup의 노트 북마크 설정(`src/components/note-sources.tsx`)에 두고, 헤더의 노트 폴더 상태를 누르면 그 설정을 연다. `폴더 연결`·`접근 다시 허용`만 `note-folders.html` 새 탭을 연다.
 - Manifest 필수 `permissions`는 `storage`만 허용한다. `optional_permissions`는 앱 연결용 `nativeMessaging` 하나만 두고 `optional_host_permissions`는 두지 않는다.
 - Manifest Source의 공개 `key`는 unpacked 개발 ID `pbdkolibcjmadoecjcpedhkbfndaokjf`를 소유하며
   Root Loader와 개발용 `dist`가 같은 값을 유지한다. Web Store release ZIP은 `key`를 제거하고 운영 item
@@ -52,7 +52,7 @@ YouTube 기능 runtime이다. 이
 | 제거된 로그인 session 정리 | `src/lib/retired-auth-cleanup.ts` |
 | 노트 폴더 연결·읽기·URL 추출·index 발행·refresh message | `src/lib/note-folders.ts` |
 | 유튜브_노트 앱 연결·Native Host 요청·앱 index 저장 | `src/lib/youtube-note-app.ts` |
-| 노트 폴더 탭·Popup 상태 표시 | `note-folders.html`, `src/note-folders-page.tsx`, `src/components/note-folder-status.tsx` |
+| 노트 폴더 탭·Popup 상태 표시·폴더와 앱 목록 | `note-folders.html`, `src/note-folders-page.tsx`, `src/components/note-folder-status.tsx`, `src/components/note-sources.tsx` |
 | 썸네일 노트 북마크·오버레이 | `src/plugins/youtube/runtime/registration.ts`, `noted-badge.ts` |
 | 영상 선택 진입·선택 모드·URL 복사 | `src/plugins/youtube/url-selector.ts`, `src/plugins/youtube/runtime/url-selector.ts` |
 | YouTube 기능 설정·정규화 | `src/plugins/youtube/preferences.ts`, `preferences-model.ts` |
@@ -84,8 +84,8 @@ YouTube 기능 runtime이다. 이
 - Service Worker 동작을 React component나 Toolbar Popup lifecycle로 이동하지 않는다.
 - `src/background.ts`의 event listener는 module 평가 시 등록하며 worker 재시작에 안전해야 한다.
 - 노트 폴더의 기존 파일은 읽기만 한다. 쓰기는 `노트에 저장`이 Onyx가 영상을 등록할 때와 같은 노트(`노트/미분류/<채널>/<제목> [<id>].md`, Onyx `safeName`·`videoNote`·`uniquePath`와 같은 결과)를 새로 만드는 것뿐이며, 이미 노트에 있는 영상은 다시 만들지 않는다. 파일을 덮어쓰거나 옮기거나 지우지 않는다.
-- 폴더 선택과 접근 재허용은 `note-folders.html` 탭의 사용자 클릭에서만 요청한다. Popup은 picker나 권한
-  prompt가 뜨면 닫히므로 상태 표시와 탭 링크만 둔다.
+- 폴더 선택과 접근 재허용은 `note-folders.html` 탭의 사용자 클릭에서만 요청한다. Popup은 picker나 폴더 권한
+  prompt가 뜨면 닫히므로 이 두 버튼은 탭을 열고, 목록·연결 해제·앱 연결은 Popup에서 한다.
 - Service Worker의 refresh는 지금 읽을 수 있는 폴더만 다시 읽고 접근 상태(`prompt`·`missing`·`error`)를
   바꾸지 않는다. 접근 상태는 확장 page의 refresh가 정한다. 모든 index 읽기·쓰기는 Web Lock
   `iruda-note-folders` 안에서 하고, 바뀐 index만 storage에 쓴다.

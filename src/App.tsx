@@ -98,7 +98,7 @@ export default function App({ initialOptions }: { initialOptions: ExtensionOptio
       <div className="youtube-popup__base">
         <header className="youtube-popup__header">
           <h1>{messages.common.brandName}</h1>
-          <NoteFolderStatus messages={messages} />
+          <NoteFolderStatus messages={messages} onOpen={() => setSettingsOpen("registration")} />
           <button ref={element => { settingsTriggers.current.shell = element; }} type="button" className="youtube-popup__settings"
             aria-haspopup="dialog" aria-expanded={settingsOpen === "shell"} aria-controls="youtube-shell-settings"
             aria-label={messages.common.extensionSettings} title={messages.common.extensionSettings}

@@ -1,6 +1,6 @@
-import { ExternalLink, FolderOpen } from "lucide-react";
 import type { AppMessages } from "@/i18n/messages";
 import { useNoteIndex } from "@/components/note-folder-status";
+import { NoteSources } from "@/components/note-sources";
 import type { YoutubeFeaturePreferences } from "./preferences";
 import { normalizeYoutubeRegistrationOverlayMode } from "./preferences-model";
 
@@ -22,15 +22,10 @@ export function YoutubeRegistrationSettings({ messages, preferences, saving, onC
             {messages.youtube.registration.notedCount(index?.videoIds.length ?? 0)}
           </span>
         </div>
-        <p className="plugin-renderer__menu-status" role="status">
-          {folders.length ? folders.map(folder => folder.name).join(" · ") : messages.notes.empty}
-          {attention ? ` — ${messages.notes.statusAttention}` : null}
-        </p>
-        <a className="quick-link" href="note-folders.html" target="_blank" rel="noopener">
-          <FolderOpen aria-hidden="true" size={16} />
-          <span>{messages.notes.manage}</span>
-          <ExternalLink aria-hidden="true" />
-        </a>
+        {attention ? <p className="plugin-renderer__menu-status" role="status">{messages.notes.statusAttention}</p> : null}
+        <div className="mt-3">
+          <NoteSources copy={messages.notes} inPopup enableMarks={() => onChange({ registrationEnabled: true })} />
+        </div>
       </section>
       <section className="registration-settings__row">
         <label className="registration-settings__overlay-label" htmlFor="registration-overlay-mode">
